@@ -1,5 +1,5 @@
 ---
-title: "ChatGPT로 내 리눅스 노트북을 Codex처럼 원격 조작하기 (Codex 사용량은 그대로였다)"
+title: "홈서버로 Codex 사용량 없이 사용하기"
 date: 2026-09-20 23:00:00 +0900
 categories: [프로젝트, SSalMuk]
 tags: [mcp, chatgpt, docker, tunnel, systemd, linux]
