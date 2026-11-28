@@ -27,14 +27,6 @@ order: 4
 - TypeScript, Node.js, MCP, Playwright, Docker Compose
 - [GitHub](https://github.com/Joinjun001/CollegeHelper)
 
-### 곰국 서버 복원
-
-인스턴스가 사라진 팀 프로젝트(논문 요약 서비스 곰국)를 새 OCI ARM 서버에 처음부터 복원했습니다.
-문서와 백업이 없는 상태에서 코드를 읽어 누락된 DB 스키마를 역으로 복원하고, 방화벽·API 한도·OAuth 문제를 해결했습니다.
-
-- OCI, Docker, PostgreSQL, Airflow, nginx
-- [GitHub (BE)](https://github.com/Gomguk-paper/Gomguk-BE)
-
 ### SSalMuk 플러그인
 
 ChatGPT 웹 대화에서 홈서버 작업 공간을 직접 다룰 수 있게 연결한 플러그인입니다.
