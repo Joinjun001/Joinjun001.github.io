@@ -6,9 +6,11 @@ tags: [mcp, chatgpt, canvas-lms, typescript, playwright, docker, home-server]
 description: ChatGPT에서 학교 LMS(HY-ON)의 과제·공지·강의자료를 읽기 전용으로 가져오고, 강의자료 PDF를 텍스트로 추출해 영구 캐시하는 MCP 플러그인 개발 기록.
 ---
 
-> **프로젝트 요약**
+> **핵심 요약**
 >
 > ChatGPT에서 CollegeHelper 플러그인을 선택하면 HY-ON(Canvas LMS)의 과목·과제·공지·강의자료를 홈서버가 읽기 전용으로 가져옵니다. 강의자료 PDF는 자동으로 텍스트화하여 영구 캐시하므로 채팅마다 파일을 다시 첨부하지 않고 요약, 개념 설명, 예상문제 생성에 활용할 수 있습니다.
+>
+> **결과**: 객체지향개발론 note05를 업로드 없이 불러와 24,230자를 추출하고 캐시에 저장하는 전체 흐름을 검증했습니다.
 {: .prompt-info }
 
 - 개발 기간: 2026-11-06 ~ 2026-11-11
