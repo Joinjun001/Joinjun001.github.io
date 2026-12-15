@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>우리끼리 라이어 게임</title>
+<meta name="claude:search" content="친구들과 하는 라이어 게임. 방을 만들어 초대 링크나 코드를 보내면 각자 폰에서 제시어를 확인하고, 한 대의 폰을 돌려 보며 할 수도 있습니다. 주제와 제시어를 직접 추가하고 고칠 수 있으며, 빨간 바탕에 가면 쓴 라이어 그림이 있는 파티 게임 화면입니다.">
+<meta property="og:title" content="우리끼리 라이어 게임">
+<meta property="og:description" content="초대 링크로 들어와서 내 제시어를 확인하세요. 우리 중 한 명은 라이어!">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fffaf5,#170b0d);--ink:light-dark(#1c1012,#f6ecec);--soft:light-dark(#6d5a5c,#c2aeb0);--red:#d7192f;--red2:light-dark(#b0101f,#ff4357);--card:light-dark(#ffffff,#24131a);--line:light-dark(#ead9d6,#3c2229);--yel:#ffd23f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;line-height:1.1;margin:0}
+h2{font-size:30px}h3{font-size:20px}
+button,input,textarea,select{font:inherit;font-size:16px;color:inherit}
+button{min-height:46px;border-radius:12px;border:2px solid var(--ink);background:var(--card);padding:8px 16px;font-weight:700;cursor:pointer}
+button.pri{background:var(--red);border-color:var(--red);color:#fff}
+button.ghost{border-color:var(--line);background:transparent;font-weight:500}
+button.dark{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+input,select,textarea{width:100%;min-height:46px;border:2px solid var(--line);border-radius:12px;background:var(--card);padding:8px 12px}
+textarea{min-height:180px;line-height:1.6;resize:vertical}
+label{display:block;font-weight:700;margin:14px 0 6px}
+.hint{color:var(--soft);font-size:14px;margin:6px 0 0}
+header{background:var(--red);color:#fff}
+.bar{max-width:760px;margin:auto;padding:12px 16px;display:flex;align-items:center;gap:10px}
+.bar b{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:22px;flex:1;cursor:pointer}
+.bar button{min-height:40px;border-color:#fff;background:transparent;color:#fff;font-weight:500;padding:4px 12px}
+main{max-width:760px;margin:auto;padding:20px 16px 60px}
+.hero{background:var(--red);color:#fff;margin:-20px -16px 22px;padding:10px 16px 26px;text-align:center}
+.hero svg{width:100%;max-width:520px;height:auto;display:block;margin:auto}
+.hero h1{font-size:44px;margin-top:6px}
+.hero p{margin:8px 0 0;opacity:.92}
+.menu{display:grid;gap:12px}
+.menu button{width:100%;min-height:64px;text-align:left;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px}
+.menu button span{font-weight:400;font-size:14px;opacity:.8}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1 1 140px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.seg{display:flex;border:2px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{flex:1;border:0;border-radius:0;min-height:44px;background:transparent;font-weight:500}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+.panel{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px;margin:16px 0}
+.seats{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-top:12px}
+.role{border-radius:22px;padding:26px 18px;text-align:center;min-height:270px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;border:3px solid var(--ink);background:var(--card);cursor:pointer;user-select:none;width:100%}
+.role.cover{background:repeating-linear-gradient(45deg,var(--red) 0 18px,var(--red2) 18px 36px);color:#fff;border-color:var(--red)}
+.role.liar{background:#111;color:#fff;border-color:#111}
+.role .topic{font-size:15px;opacity:.85}
+.role .word{font-family:"Black Han Sans",sans-serif;font-size:52px;line-height:1.05;overflow-wrap:anywhere}
+.role svg{width:90px;height:90px}
+.rnd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.rnd .big{font-size:34px}
+.pill{display:inline-block;background:var(--yel);color:#1c1012;border-radius:99px;padding:2px 12px;font-weight:700;font-size:14px}
+.cats{display:grid;gap:8px}
+.cat{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font-weight:500;justify-content:space-between}
+.cat em{font-style:normal;color:var(--soft);font-size:14px}
+.code{font-family:ui-monospace,monospace;font-size:13px;word-break:break-all;min-height:90px}
+.reveal{background:var(--ink);color:var(--bg);border-radius:18px;padding:18px;margin-top:14px;text-align:center}
+.reveal .big{font-size:30px;margin:6px 0}
+dialog{border:3px solid var(--ink);border-radius:18px;background:var(--card);color:var(--ink);max-width:420px;width:calc(100% - 32px);padding:20px}
+dialog::backdrop{background:rgba(20,5,8,.55)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;max-width:90vw;text-align:center}
+.toast.on{opacity:1}
+ol.steps{padding-left:22px}ol.steps li{margin:8px 0}
+.sync{font-size:13px;color:var(--soft);text-align:right;margin-top:8px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:460px){.hero h1{font-size:36px}.role .word{font-size:42px}.grid2{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="bar"><b id="home">우리끼리 라이어 게임</b><button id="toWords">단어 관리</button></div></header>
+<main id="app"><p>불러오는 중…</p></main>
+<dialog id="dlg"><h3 id="dlgT"></h3><p id="dlgP"></p><div class="row"><button class="ghost" id="dlgNo">취소</button><button class="pri" id="dlgOk">확인</button></div></dialog>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const BASE_URL = /^https?:$/.test(location.protocol) && !/claude/.test(location.hostname) ? location.origin + location.pathname : "https://claude.ai/artifact/4m8fD8NXGk8TybgtBB5nHN";
+const LS_WORDS = "lg_words_v1", LS_GAME = "lg_game_v1";
+const DEFAULT = [
+ ["음식",["김치찌개","떡볶이","삼겹살","비빔밥","라면","짜장면","초밥","피자","햄버거","치킨","냉면","김밥","순대","마라탕","탕후루","붕어빵","갈비탕","돈가스","파스타","샌드위치"]],
+ ["동물",["기린","펭귄","코끼리","고양이","강아지","햄스터","호랑이","판다","낙타","돌고래","고슴도치","너구리","독수리","거북이","다람쥐","캥거루","하마","문어","상어","앵무새"]],
+ ["장소",["도서관","놀이공원","찜질방","편의점","병원","공항","노래방","PC방","수영장","캠핑장","지하철역","영화관","학교","헬스장","동물원","미용실","은행","해수욕장","박물관","결혼식장"]],
+ ["직업",["소방관","경찰관","의사","간호사","요리사","선생님","유튜버","프로게이머","택배기사","바리스타","변호사","우주비행사","사진작가","미용사","기자","파일럿","수의사","농부","건축가","개발자"]],
+ ["물건",["우산","냉장고","칫솔","안경","이어폰","지갑","베개","시계","가위","거울","노트북","선풍기","리모컨","볼펜","운동화","텀블러","손전등","열쇠","마스크","충전기"]],
+ ["스포츠",["축구","야구","농구","배구","탁구","테니스","볼링","골프","수영","복싱","스키","태권도","양궁","배드민턴","마라톤","클라이밍","펜싱","씨름","컬링","서핑"]],
+ ["나라",["한국","일본","중국","미국","프랑스","이탈리아","브라질","이집트","호주","캐나다","인도","멕시코","영국","독일","스페인","태국","베트남","러시아","스위스","튀르키예"]]
+];
+const $ = s => document.querySelector(s);
+const app = $("#app");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const clean = s => String(s).replace(/[\u0000-\u001f]/g, "").trim();
+const store = {
+  get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+
+/* ---------- word lists ---------- */
+let W = store.get(LS_WORDS);
+if(!W || !Array.isArray(W.cats)) W = {cats: DEFAULT.map(([n,w]) => ({n, w:[...w]})), t:0};
+let cloud = null;
+function saveWords(){
+  W.t = Date.now();
+  store.set(LS_WORDS, W);
+  if(cloud) cloud.set({cats:W.cats, t:W.t}).catch(()=>{});
+}
+function parseWords(text){
+  const seen = new Set(), out = [];
+  for(const x of text.split(/[\n,]+/)){ const w = clean(x); if(w && !seen.has(w)){ seen.add(w); out.push(w); } }
+  return out;
+}
+
+/* ---------- random ---------- */
+function hash(str){ let h = 1779033703 ^ str.length; for(let i=0;i<str.length;i++){ h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; } return () => { h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return (h ^= h >>> 16) >>> 0; }; }
+function rng(str){ let a = hash(str)(); return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function shuffle(arr, r){ const a = arr.slice(); for(let i=a.length-1;i>0;i--){ const j = Math.floor(r()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; }
+
+/* ---------- game code ---------- */
+const B32 = "abcdefghijklmnopqrstuvwxyz234567";
+function b32enc(bytes){ let out = "", bits = 0, val = 0; for(const b of bytes){ val = (val << 8) | b; bits += 8; while(bits >= 5){ out += B32[(val >>> (bits - 5)) & 31]; bits -= 5; } } if(bits > 0) out += B32[(val << (5 - bits)) & 31]; return out; }
+function b32dec(str){ const out = []; let bits = 0, val = 0; for(const ch of str){ const i = B32.indexOf(ch); if(i < 0) throw new Error("bad"); val = ((val << 5) | i) & 0xffff; bits += 5; if(bits >= 8){ out.push((val >>> (bits - 8)) & 255); bits -= 8; } } return new Uint8Array(out); }
+const RS = "\u001e", US = "\u001f", GS = "\u001d";
+function encodeGame(g){
+  const s = ["1", g.seed, g.n, g.l, g.m, g.names.join(US), g.cats.map(c => [c.n, ...c.w].join(US)).join(GS)].join(RS);
+  return "g-" + b32enc(new TextEncoder().encode(s));
+}
+function decodeGame(text){
+  const m = String(text).toLowerCase().match(/g-([a-z2-7]{10,})/);
+  if(!m) return null;
+  try{
+    const p = new TextDecoder("utf-8",{fatal:true}).decode(b32dec(m[1])).split(RS);
+    if(p[0] !== "1" || p.length < 7) return null;
+    const g = {seed:p[1], n:+p[2], l:+p[3], m:+p[4], names:p[5] ? p[5].split(US) : [], cats:p[6].split(GS).map(x => { const a = x.split(US); return {n:a[0], w:a.slice(1)}; }).filter(c => c.w.length)};
+    if(!(g.n >= 3 && g.n <= 20) || !(g.l >= 1 && g.l < g.n) || !g.cats.length) return null;
+    g.code = "g-" + m[1];
+    return g;
+  }catch(e){ return null; }
+}
+const seatName = (g,i) => g.names[i] || (i+1) + "번";
+function deal(g, r){
+  const pairs = [];
+  g.cats.forEach(c => c.w.forEach(w => pairs.push([c.n, w])));
+  const P = pairs.length, cyc = Math.floor((r-1)/P);
+  const [topic, word] = shuffle(pairs, rng(g.seed+":w:"+cyc))[(r-1) % P];
+  const liars = shuffle([...Array(g.n).keys()], rng(g.seed+":l:"+r)).slice(0, g.l);
+  let fake = null;
+  if(g.m === 1){
+    let pool = pairs.filter(p => p[0] === topic && p[1] !== word);
+    if(!pool.length) pool = pairs.filter(p => p[1] !== word);
+    if(pool.length) fake = pool[Math.floor(rng(g.seed+":f:"+r)() * pool.length)][1];
+  }
+  const first = Math.floor(rng(g.seed+":s:"+r)() * g.n);
+  return {topic, word, liars, fake, first};
+}
+
+/* ---------- ui helpers ---------- */
+let toastT;
+function toast(msg){ const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 1800); }
+function ask(title, text, okLabel){
+  return new Promise(res => {
+    const d = $("#dlg");
+    $("#dlgT").textContent = title; $("#dlgP").textContent = text; $("#dlgOk").textContent = okLabel || "확인";
+    const done = v => { d.close(); $("#dlgOk").onclick = $("#dlgNo").onclick = null; res(v); };
+    $("#dlgOk").onclick = () => done(true); $("#dlgNo").onclick = () => done(false);
+    d.oncancel = e => { e.preventDefault(); done(false); };
+    if(d.showModal) d.showModal(); else res(true);
+  });
+}
+async function copy(text, okMsg, fallbackEl){
+  try{ await navigator.clipboard.writeText(text); toast(okMsg); }
+  catch(e){ if(fallbackEl){ fallbackEl.focus(); fallbackEl.select(); } toast("복사가 막혀 있어요. 글자를 길게 눌러 직접 복사해 주세요"); }
+}
+const mask = (fill) => `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="${fill}"/><path d="M14 44c10-10 26-12 36-4 10-8 26-6 36 4l-4 12c-10 6-22 6-32-2-10 8-22 8-32 2z" fill="#d7192f"/><ellipse cx="33" cy="48" rx="7" ry="4" fill="#111"/><ellipse cx="67" cy="48" rx="7" ry="4" fill="#111"/><path d="M38 74q12 8 24 0" stroke="#111" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`;
+
+/* ---------- views ---------- */
+let view = "home", G = null, S = null; // G = current multi-device game, S = local state for it
+let P = null; // pass-around game
+
+function heroSVG(){
+  const xs = [70,170,270,370,470];
+  return `<svg viewBox="0 0 540 190" role="img" aria-label="친구 다섯 명 중 한 명이 가면을 쓰고 있는 그림">
+  <rect x="0" y="150" width="540" height="40" fill="#b0101f"/>
+  ${xs.map((x,i) => i === 3
+    ? `<g><rect x="${x-34}" y="100" width="68" height="70" rx="30" fill="#111"/><circle cx="${x}" cy="70" r="36" fill="#f2c9a5"/><path d="M${x-40} 64c12-12 28-12 40-4 12-8 28-8 40 4l-5 13c-12 6-24 6-35-2-11 8-23 8-35 2z" fill="#111"/><ellipse cx="${x-16}" cy="68" rx="6" ry="3.5" fill="#ffd23f"/><ellipse cx="${x+16}" cy="68" rx="6" ry="3.5" fill="#ffd23f"/><path d="M${x-10} 90q10 6 20 0" stroke="#111" stroke-width="3" fill="none" stroke-linecap="round"/><text x="${x}" y="28" text-anchor="middle" font-family="Black Han Sans,sans-serif" font-size="34" fill="#ffd23f">?</text></g>`
+    : `<g><rect x="${x-34}" y="100" width="68" height="70" rx="30" fill="${["#fff","#ffd23f","#fff","","#ffd23f"][i]}"/><circle cx="${x}" cy="70" r="36" fill="#f2c9a5"/><circle cx="${x-12}" cy="66" r="4" fill="#111"/><circle cx="${x+12}" cy="66" r="4" fill="#111"/><path d="M${x-10} ${i%2?86:88}q10 ${i%2?8:-4} 20 0" stroke="#111" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M${x-36} 62q4-34 36-36 32 2 36 36q-14-14-36-16-22 2-36 16z" fill="${["#3b2520","#111","#6b3a22","","#2a1a17"][i]}"/></g>`).join("")}
+  </svg>`;
+}
+
+function render(){
+  window.scrollTo(0,0);
+  ({home, create, join, game, pass, words, how})[view]();
+}
+function go(v){ view = v; render(); }
+
+function home(){
+  app.innerHTML = `
+  <section class="hero">${heroSVG()}<h1>우리 중 한 명은 거짓말쟁이</h1><p>제시어는 내가 정한다. 친구들 폰으로 바로 시작하세요.</p></section>
+  <div class="menu">
+    <button class="pri" id="mCreate">방 만들기<span>초대 링크나 코드를 보내면 각자 폰으로 참가해요</span></button>
+    <button id="mJoin">초대 코드로 참가<span>받은 링크나 코드를 붙여 넣어요</span></button>
+    <button id="mPass">폰 한 대로 돌려 하기<span>한 폰을 차례로 넘겨 가며 역할을 봐요</span></button>
+    <button class="ghost" id="mWords">주제와 제시어 관리<span>${W.cats.length}개 주제 · 제시어 ${W.cats.reduce((a,c)=>a+c.w.length,0)}개</span></button>
+    <button class="ghost" id="mHow">플레이 방법</button>
+  </div>
+  ${store.get(LS_GAME) && store.get(LS_GAME).code ? `<div class="panel"><div class="row"><span>하던 방이 있어요.</span><button class="dark" id="mResume">이어서 하기</button></div></div>` : ""}`;
+  $("#mCreate").onclick = () => { setup.mode = "multi"; go("create"); };
+  $("#mPass").onclick = () => { setup.mode = "pass"; go("create"); };
+  $("#mJoin").onclick = () => go("join");
+  $("#mWords").onclick = () => go("words");
+  $("#mHow").onclick = () => go("how");
+  const r = $("#mResume"); if(r) r.onclick = () => openGame(store.get(LS_GAME).code);
+}
+
+const setup = {mode:"multi", cat:-1, n:5, l:1, m:0, names:""};
+function create(){
+  const multi = setup.mode === "multi";
+  if(setup.cat >= W.cats.length) setup.cat = -1;
+  app.innerHTML = `
+  <h2>${multi ? "방 만들기" : "폰 한 대로 하기"}</h2>
+  <p class="hint">${multi ? "방을 만들면 초대 링크와 코드가 나와요. 친구들은 그걸로 각자 폰에서 참가해요." : "준비가 끝나면 폰을 한 사람씩 넘겨 가며 역할을 확인해요."}</p>
+  <label for="cCat">주제</label>
+  <select id="cCat"><option value="-1">모든 주제 섞기</option>${W.cats.map((c,i)=>`<option value="${i}" ${i===setup.cat?"selected":""}>${esc(c.n)} (${c.w.length})</option>`).join("")}</select>
+  <div class="grid2">
+    <div><label for="cN">인원</label><select id="cN">${[...Array(18)].map((_,i)=>i+3).map(v=>`<option ${v===setup.n?"selected":""}>${v}</option>`).join("")}</select></div>
+    <div><label for="cL">라이어 수</label><select id="cL"></select></div>
+  </div>
+  <label>모드</label>
+  <div class="seg" id="cM"><button data-m="0">일반</button><button data-m="1">바보 모드</button></div>
+  <p class="hint" id="cMh"></p>
+  <label for="cNames">이름 (선택)</label>
+  <textarea id="cNames" style="min-height:96px" placeholder="한 줄에 한 명씩, 또는 쉼표로 구분&#10;비워 두면 1번, 2번…으로 표시돼요">${esc(setup.names)}</textarea>
+  <p class="hint" id="cNh"></p>
+  <div class="row" style="margin-top:18px"><button class="ghost" id="cBack">뒤로</button><button class="pri" id="cGo">${multi ? "방 만들기" : "시작하기"}</button></div>`;
+  const fillL = () => { const n = +$("#cN").value; const max = Math.max(1, Math.min(3, n-2)); if(setup.l > max) setup.l = max; $("#cL").innerHTML = [...Array(max)].map((_,i)=>`<option ${i+1===setup.l?"selected":""}>${i+1}</option>`).join(""); };
+  const fillM = () => { [...$("#cM").children].forEach(b => b.setAttribute("aria-pressed", +b.dataset.m === setup.m)); $("#cMh").textContent = setup.m ? "라이어도 다른 제시어를 받아서, 자기가 라이어인 줄 모르고 시작해요." : "라이어는 주제만 보고 제시어는 못 봐요."; };
+  const checkNames = () => { const nm = parseWords($("#cNames").value); const n = +$("#cN").value; $("#cNh").textContent = nm.length && nm.length !== n ? `이름 ${nm.length}개를 넣었어요. 인원(${n}명)과 다르면 ${nm.length>n?"뒤쪽 이름은 빠져요":"나머지는 번호로 표시돼요"}.` : ""; };
+  fillL(); fillM(); checkNames();
+  $("#cN").onchange = () => { setup.n = +$("#cN").value; fillL(); checkNames(); };
+  $("#cL").onchange = () => setup.l = +$("#cL").value;
+  $("#cCat").onchange = () => setup.cat = +$("#cCat").value;
+  $("#cM").onclick = e => { const b = e.target.closest("button"); if(b){ setup.m = +b.dataset.m; fillM(); } };
+  $("#cNames").oninput = () => { setup.names = $("#cNames").value; checkNames(); };
+  $("#cBack").onclick = () => go("home");
+  $("#cGo").onclick = () => {
+    const cats = (setup.cat < 0 ? W.cats : [W.cats[setup.cat]]).filter(c => c.w.length).map(c => ({n:clean(c.n), w:c.w.map(clean)}));
+    if(!cats.length){ toast("제시어가 있는 주제가 없어요. 단어 관리에서 먼저 넣어 주세요"); return; }
+    if(setup.m === 1 && cats.reduce((a,c)=>a+c.w.length,0) < 2){ toast("바보 모드는 제시어가 2개 이상 있어야 해요"); return; }
+    const g = {seed: Date.now().toString(36) + Math.floor(Math.random()*1e6).toString(36), n:setup.n, l:setup.l, m:setup.m, names:parseWords(setup.names).slice(0, setup.n), cats};
+    if(multi){ g.code = encodeGame(g); openGame(g.code, true); }
+    else { P = {g, r:1, i:0, shown:false, reveal:false}; go("pass"); }
+  };
+}
+
+function join(){
+  app.innerHTML = `
+  <h2>초대 코드로 참가</h2>
+  <p class="hint">방장이 보낸 초대 링크나 코드를 통째로 붙여 넣으세요.</p>
+  <label for="jIn">링크 또는 코드</label>
+  <textarea id="jIn" class="code" placeholder="g-로 시작하는 코드"></textarea>
+  <div class="row" style="margin-top:14px"><button class="ghost" id="jBack">뒤로</button><button class="pri" id="jGo">참가하기</button></div>`;
+  $("#jBack").onclick = () => go("home");
+  $("#jGo").onclick = () => { if(!openGame($("#jIn").value)) toast("코드를 읽지 못했어요. 처음부터 끝까지 다 복사했는지 확인해 주세요"); };
+}
+
+function openGame(text, isNew){
+  const g = decodeGame(text);
+  if(!g) return false;
+  G = g;
+  const saved = store.get(LS_GAME);
+  S = saved && saved.code === g.code ? saved : {code:g.code, seat:null, r:1, host:!!isNew};
+  S.shown = false; S.reveal = false;
+  store.set(LS_GAME, S);
+  try{ if(location.hash.slice(1) !== g.code) location.hash = g.code; }catch(e){}
+  view = "game"; render();
+  return true;
+}
+const saveS = () => store.set(LS_GAME, {code:S.code, seat:S.seat, r:S.r, host:S.host});
+function inviteLink(){ return BASE_URL ? BASE_URL + "#" + G.code : ""; }
+
+function game(){
+  const g = G;
+  const topics = g.cats.map(c => c.n).join(", ");
+  const info = `${g.n}명 · 라이어 ${g.l}명 · ${g.m ? "바보 모드" : "일반"} · 주제: ${esc(topics)}`;
+  const invite = `
+  <div class="panel">
+    <h3>친구 초대</h3>
+    <p class="hint">${BASE_URL ? "링크를 보내면 바로 참가 화면이 열려요. 링크가 안 열리면 코드를 보내서 '초대 코드로 참가'에 붙여 넣게 하세요." : "코드를 보내서 '초대 코드로 참가'에 붙여 넣게 하세요."}</p>
+    <div class="row" style="margin-top:10px">${BASE_URL ? `<button class="pri" id="gLink">초대 링크 복사</button>` : ""}<button class="dark" id="gCode">코드 복사</button></div>
+    <textarea class="code" id="gCodeT" readonly style="margin-top:10px">${esc(BASE_URL ? inviteLink() : g.code)}</textarea>
+  </div>`;
+  if(S.seat === null || S.seat >= g.n){
+    app.innerHTML = `
+    <h2>내 자리를 골라 주세요</h2>
+    <p class="hint">${info}</p>
+    <p>한 사람이 한 자리씩 골라야 해요. 다른 사람 자리를 고르면 남의 제시어가 보여요.</p>
+    <div class="seats">${[...Array(g.n)].map((_,i)=>`<button data-s="${i}">${esc(seatName(g,i))}</button>`).join("")}</div>
+    ${S.host ? invite : ""}
+    <div class="row" style="margin-top:16px"><button class="ghost" id="gLeave">방 나가기</button>${S.host ? "" : `<button class="ghost" id="gInv">초대 정보 보기</button>`}</div>`;
+    $(".seats").onclick = async e => { const b = e.target.closest("button"); if(!b) return; const i = +b.dataset.s; if(await ask(`${seatName(g,i)} 자리가 맞나요?`, "고른 뒤에는 이 폰에 내 자리로 저장돼요.", "이 자리로")){ S.seat = i; saveS(); render(); } };
+    bindInvite(); bindLeave();
+    const gi = $("#gInv"); if(gi) gi.onclick = () => { S.host = true; render(); };
+    return;
+  }
+  const d = deal(g, S.r);
+  const me = S.seat, isLiar = d.liars.includes(me);
+  let card;
+  if(!S.shown) card = `<button class="role cover" id="gCard"><span class="big" style="font-size:30px">눌러서 확인</span><span>다른 사람이 보지 않게 가려 주세요</span></button>`;
+  else if(isLiar && g.m === 0) card = `<button class="role liar" id="gCard">${mask("#f2c9a5")}<span class="topic">주제: ${esc(d.topic)}</span><span class="word">당신은 라이어</span><span>들키지 않게 아는 척하세요. 누르면 가려져요.</span></button>`;
+  else card = `<button class="role" id="gCard"><span class="topic">주제: ${esc(d.topic)}</span><span class="word">${esc(isLiar ? d.fake : d.word)}</span><span class="hint">누르면 다시 가려져요</span></button>`;
+  const rev = S.reveal ? `<div class="reveal"><div>라이어</div><div class="big">${d.liars.map(i=>esc(seatName(g,i))).join(", ")}</div><div>제시어: <b>${esc(d.word)}</b>${d.fake ? ` · 라이어가 받은 제시어: <b>${esc(d.fake)}</b>` : ""}</div></div>` : "";
+  app.innerHTML = `
+  <div class="rnd"><div><div class="hint">나: ${esc(seatName(g,me))}</div><div class="big">${S.r}라운드</div></div><span class="pill">${esc(seatName(g,d.first))}부터 설명</span></div>
+  ${card}
+  <p class="hint" style="text-align:center">방장과 라운드 숫자가 같은지 확인하세요. 다음 라운드는 다 같이 넘겨요.</p>
+  <div class="row" style="margin-top:12px"><button class="ghost" id="gPrev" ${S.r<=1?"disabled":""}>◀ 이전</button><button class="dark" id="gReveal">${S.reveal?"정답 가리기":"정답 공개"}</button><button class="pri" id="gNext">다음 라운드 ▶</button></div>
+  ${rev}
+  <p class="hint">${info}</p>
+  ${S.host ? invite : ""}
+  <div class="row" style="margin-top:16px"><button class="ghost" id="gSeat">자리 다시 고르기</button><button class="ghost" id="gLeave">방 나가기</button>${S.host ? "" : `<button class="ghost" id="gInv">초대 정보 보기</button>`}</div>`;
+  $("#gCard").onclick = () => { S.shown = !S.shown; render(); };
+  $("#gPrev").onclick = () => { S.r--; S.shown = S.reveal = false; saveS(); render(); };
+  $("#gNext").onclick = () => { S.r++; S.shown = S.reveal = false; saveS(); render(); };
+  $("#gReveal").onclick = async () => { if(S.reveal || await ask("정답을 공개할까요?", "투표와 라이어의 정답 맞히기가 끝난 뒤에 눌러 주세요.", "공개")){ S.reveal = !S.reveal; render(); } };
+  $("#gSeat").onclick = async () => { if(await ask("자리를 다시 고를까요?", "실수로 잘못 골랐을 때만 바꿔 주세요.", "다시 고르기")){ S.seat = null; S.shown = false; saveS(); render(); } };
+  const gi = $("#gInv"); if(gi) gi.onclick = () => { S.host = true; saveS(); render(); };
+  bindInvite(); bindLeave();
+}
+function bindInvite(){
+  const l = $("#gLink"), c = $("#gCode"), t = $("#gCodeT");
+  if(l) l.onclick = () => copy("라이어 게임 하자! 이 링크로 들어와: " + inviteLink(), "초대 링크를 복사했어요", t);
+  if(c) c.onclick = () => copy(G.code, "코드를 복사했어요", t);
+}
+function bindLeave(){
+  $("#gLeave").onclick = async () => { if(await ask("방에서 나갈까요?", "같은 링크나 코드로 다시 들어오면 이어서 할 수 있어요.", "나가기")){ store.set(LS_GAME, null); G = S = null; try{ location.hash = ""; }catch(e){} go("home"); } };
+}
+
+function pass(){
+  const {g} = P, d = deal(g, P.r);
+  if(P.i < g.n){
+    const nm = esc(seatName(g, P.i)), isLiar = d.liars.includes(P.i);
+    let card;
+    if(!P.shown) card = `<button class="role cover" id="pCard"><span class="big" style="font-size:30px">${nm} 차례</span><span>${nm}만 보고 눌러 주세요</span></button>`;
+    else if(isLiar && g.m === 0) card = `<div class="role liar">${mask("#f2c9a5")}<span class="topic">주제: ${esc(d.topic)}</span><span class="word">당신은 라이어</span></div>`;
+    else card = `<div class="role"><span class="topic">주제: ${esc(d.topic)}</span><span class="word">${esc(isLiar ? d.fake : d.word)}</span></div>`;
+    app.innerHTML = `
+    <div class="rnd"><div><div class="hint">폰 한 대로 하기</div><div class="big">${P.r}라운드</div></div><span class="pill">${P.i+1} / ${g.n}</span></div>
+    ${card}
+    <div class="row" style="margin-top:14px">${P.shown ? `<button class="pri" id="pNext">확인했어요. 가리고 넘기기</button>` : `<button class="ghost" id="pQuit">그만하기</button>`}</div>`;
+    if(!P.shown) $("#pCard").onclick = () => { P.shown = true; render(); };
+    if(P.shown) $("#pNext").onclick = () => { P.shown = false; P.i++; render(); };
+    const q = $("#pQuit"); if(q) q.onclick = quitPass;
+    return;
+  }
+  app.innerHTML = `
+  <div class="rnd"><div><div class="hint">폰 한 대로 하기</div><div class="big">${P.r}라운드</div></div><span class="pill">토론 시간</span></div>
+  <div class="panel" style="text-align:center"><h3>모두 확인했어요</h3><p class="big" style="font-size:28px;margin:10px 0">${esc(seatName(g,d.first))}부터 설명</p><p class="hint">돌아가며 제시어를 한 마디씩 설명하고, 라이어를 지목하세요.</p></div>
+  <div class="row"><button class="dark" id="pRev">${P.reveal?"정답 가리기":"정답 공개"}</button><button class="pri" id="pNextR">다음 라운드 ▶</button></div>
+  ${P.reveal ? `<div class="reveal"><div>라이어</div><div class="big">${d.liars.map(i=>esc(seatName(g,i))).join(", ")}</div><div>제시어: <b>${esc(d.word)}</b>${d.fake ? ` · 라이어가 받은 제시어: <b>${esc(d.fake)}</b>` : ""}</div></div>` : ""}
+  <div class="row" style="margin-top:16px"><button class="ghost" id="pQuit">그만하기</button></div>`;
+  $("#pRev").onclick = async () => { if(P.reveal || await ask("정답을 공개할까요?", "투표와 라이어의 정답 맞히기가 끝난 뒤에 눌러 주세요.", "공개")){ P.reveal = !P.reveal; render(); } };
+  $("#pNextR").onclick = () => { P.r++; P.i = 0; P.shown = P.reveal = false; render(); };
+  $("#pQuit").onclick = quitPass;
+}
+async function quitPass(){ if(await ask("게임을 그만할까요?", "처음 화면으로 돌아가요.", "그만하기")){ P = null; go("home"); } }
+
+let editing = null;
+function words(){
+  if(editing !== null && editing !== "new" && !W.cats[editing]) editing = null;
+  if(editing !== null){
+    const c = editing === "new" ? {n:"", w:[]} : W.cats[editing];
+    app.innerHTML = `
+    <h2>${editing === "new" ? "새 주제" : "주제 고치기"}</h2>
+    <label for="wN">주제 이름</label><input id="wN" maxlength="30" value="${esc(c.n)}" placeholder="예: 우리 과 교수님">
+    <label for="wW">제시어</label><textarea id="wW" style="min-height:260px" placeholder="한 줄에 하나씩, 또는 쉼표로 구분">${esc(c.w.join("\n"))}</textarea>
+    <p class="hint" id="wC"></p>
+    <div class="row" style="margin-top:14px"><button class="ghost" id="wBack">취소</button>${editing === "new" ? "" : `<button class="ghost" id="wDel">주제 삭제</button>`}<button class="pri" id="wSave">저장</button></div>`;
+    const count = () => $("#wC").textContent = `제시어 ${parseWords($("#wW").value).length}개 (겹치는 단어는 하나로 합쳐져요)`;
+    count(); $("#wW").oninput = count;
+    $("#wBack").onclick = () => { editing = null; render(); };
+    $("#wSave").onclick = () => {
+      const n = clean($("#wN").value), w = parseWords($("#wW").value);
+      if(!n){ toast("주제 이름을 적어 주세요"); return; }
+      if(W.cats.some((x,i) => x.n === n && i !== editing)){ toast("같은 이름의 주제가 이미 있어요"); return; }
+      if(editing === "new") W.cats.push({n, w}); else W.cats[editing] = {n, w};
+      saveWords(); editing = null; toast("저장했어요"); render();
+    };
+    const del = $("#wDel"); if(del) del.onclick = async () => { if(await ask(`'${c.n}' 주제를 지울까요?`, "안에 있는 제시어도 같이 지워져요.", "삭제")){ W.cats.splice(editing,1); saveWords(); editing = null; render(); } };
+    return;
+  }
+  app.innerHTML = `
+  <h2>주제와 제시어</h2>
+  <p class="hint">여기서 바꾼 단어는 이 기기에 저장되고, 방을 만들 때 초대 코드에 담겨 친구들에게 전달돼요. 친구들은 따로 단어를 넣을 필요가 없어요.</p>
+  <div class="cats" style="margin-top:14px">${W.cats.map((c,i)=>`<button class="cat" data-i="${i}"><span>${esc(c.n)}</span><em>${c.w.length}개 ›</em></button>`).join("")}</div>
+  <div class="row" style="margin-top:12px"><button class="pri" id="wAdd">+ 새 주제</button></div>
+  <div class="panel">
+    <h3>백업과 옮기기</h3>
+    <p class="hint">다른 기기로 옮기거나 백업하려면 목록 코드를 복사해 두세요. 붙여 넣고 불러오면 지금 목록이 그걸로 바뀌어요.</p>
+    <textarea class="code" id="wBk" placeholder="복사해 둔 목록 코드를 여기에 붙여 넣기"></textarea>
+    <div class="row" style="margin-top:10px"><button id="wExp">목록 코드 복사</button><button id="wImp">붙여 넣은 목록 불러오기</button></div>
+    <div class="row" style="margin-top:10px"><button class="ghost" id="wReset">기본 단어로 되돌리기</button></div>
+  </div>
+  <p class="sync" id="sync">${cloud ? "내 Claude 계정에도 저장되고 있어요" : ""}</p>`;
+  $(".cats").onclick = e => { const b = e.target.closest("button"); if(b){ editing = +b.dataset.i; render(); } };
+  $("#wAdd").onclick = () => { editing = "new"; render(); };
+  $("#wExp").onclick = () => { const t = JSON.stringify({liarWords:1, cats:W.cats}); $("#wBk").value = t; copy(t, "목록 코드를 복사했어요", $("#wBk")); };
+  $("#wImp").onclick = async () => {
+    let d; try{ d = JSON.parse($("#wBk").value); }catch(e){}
+    if(!d || !Array.isArray(d.cats)){ toast("목록 코드를 읽지 못했어요"); return; }
+    const cats = d.cats.filter(c => c && typeof c.n === "string" && Array.isArray(c.w)).map(c => ({n:clean(c.n).slice(0,30), w:parseWords(c.w.join("\n"))})).filter(c => c.n);
+    if(!cats.length){ toast("불러올 주제가 없어요"); return; }
+    if(await ask("목록을 바꿀까요?", `주제 ${cats.length}개로 지금 목록을 바꿔요.`, "바꾸기")){ W.cats = cats; saveWords(); toast("불러왔어요"); render(); }
+  };
+  $("#wReset").onclick = async () => { if(await ask("기본 단어로 되돌릴까요?", "직접 넣은 주제와 제시어는 모두 사라져요.", "되돌리기")){ W.cats = DEFAULT.map(([n,w]) => ({n, w:[...w]})); saveWords(); render(); } };
+}
+
+function how(){
+  app.innerHTML = `
+  <h2>플레이 방법</h2>
+  <ol class="steps">
+    <li>방장이 <b>방 만들기</b>에서 주제, 인원, 라이어 수를 고르고 초대 링크나 코드를 단톡방에 보내요.</li>
+    <li>모두 각자 폰으로 참가해서 <b>내 자리</b>를 하나씩 골라요.</li>
+    <li>카드를 눌러 제시어를 확인해요. 라이어는 주제만 보고 제시어는 못 봐요.</li>
+    <li>표시된 사람부터 돌아가며 제시어를 한 마디씩 설명해요. 너무 쉽게 말하면 라이어가 눈치채고, 너무 애매하면 의심받아요.</li>
+    <li>충분히 돌았다 싶으면 다 같이 라이어를 지목해요. 지목된 사람이 라이어가 아니면 라이어 승리.</li>
+    <li>라이어가 지목되면 제시어를 맞힐 기회가 있어요. 맞히면 라이어 승리, 틀리면 시민 승리. 그다음 <b>정답 공개</b>를 눌러 확인해요.</li>
+    <li>다 같이 <b>다음 라운드</b>를 누르면 새 제시어와 새 라이어가 정해져요.</li>
+  </ol>
+  <div class="panel"><h3>바보 모드</h3><p>라이어도 같은 주제의 다른 제시어를 받아요. 본인이 라이어인 줄 모르고 설명하게 돼서 더 혼란스러워요.</p></div>
+  <div class="panel"><h3>서버 없이 돌아가요</h3><p>초대 코드 안에 주제, 제시어, 섞는 규칙이 다 들어 있어서 각 폰이 같은 결과를 스스로 계산해요. 그래서 라운드 숫자만 맞추면 돼요. 자리 고르기는 서로 믿고 하는 방식이라 남의 자리를 고르면 남의 카드가 보여요.</p></div>
+  <button class="ghost" id="hBack">처음으로</button>`;
+  $("#hBack").onclick = () => go("home");
+}
+
+/* ---------- boot ---------- */
+$("#home").onclick = () => { editing = null; go("home"); };
+$("#toWords").onclick = () => { editing = null; go("words"); };
+window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if(h.startsWith("g-") && (!G || G.code !== h)) openGame(h); });
+if(!(location.hash.length > 3 && openGame(location.hash.slice(1)))) render();
+
+(async () => {
+  try{
+    if(!window.claude || !window.claude.use) return;
+    const [db, user] = await Promise.all([window.claude.use("db"), window.claude.use("user")]);
+    if(!db || !user) return;
+    const id = await user.id();
+    if(!id) return;
+    const ref = db.doc("data/users/" + id + "/words");
+    const snap = await ref.get();
+    const fromCache = snap.metadata && snap.metadata.fromCache;
+    if(snap.exists){
+      const d = snap.data();
+      if(d && Array.isArray(d.cats) && d.t > (W.t || 0)){ W = {cats: d.cats.map(c => ({n:c.n, w:[...c.w]})), t:d.t}; store.set(LS_WORDS, W); if(view === "words" || view === "home") render(); }
+      else if(!fromCache && W.t > (d && d.t || 0)) await ref.set({cats:W.cats, t:W.t});
+    } else if(!fromCache && W.t > 0) await ref.set({cats:W.cats, t:W.t});
+    cloud = ref;
+    const s = $("#sync"); if(s) s.textContent = "내 Claude 계정에도 저장되고 있어요";
+  }catch(e){}
+})();
+}
+</script>
+</body>
+</html>
