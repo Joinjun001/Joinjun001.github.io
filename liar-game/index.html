@@ -101,9 +101,11 @@ ol.steps{padding-left:22px}ol.steps li{margin:8px 0}
 .chat .ch{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
 .chat .ch span{font-size:12px;color:var(--soft)}
 .chat .log{flex:1 1 auto;height:300px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:12px 14px;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
-.chat .log .me{align-self:flex-end;background:var(--ink);color:var(--bg);border-radius:14px 14px 4px 14px;padding:6px 11px;max-width:85%}
-.chat .log .msg{align-self:flex-start;background:var(--sub);border-radius:14px 14px 14px 4px;padding:6px 11px;max-width:85%}
-.chat .log .msg b{display:block;font-size:11px;color:var(--soft);font-weight:600}
+.chat .log .line{display:flex;flex-direction:column;align-items:flex-start;max-width:85%;align-self:flex-start}
+.chat .log .line.mine{align-items:flex-end;align-self:flex-end}
+.chat .log .who{font-size:12px;font-weight:600;color:var(--ink);opacity:.75;margin:6px 4px 2px}
+.chat .log .me{background:var(--ink);color:var(--bg);border-radius:14px 14px 4px 14px;padding:6px 11px}
+.chat .log .msg{background:var(--sub);border-radius:14px 14px 14px 4px;padding:6px 11px}
 .chat .log .empty{color:var(--soft);font-size:13px;margin:auto;text-align:center}
 .chat .sys{text-align:center;font-size:12px;color:var(--soft);margin:2px 0}
 .chat form{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}
@@ -297,7 +299,7 @@ function chatStop(){
   if(chat.es) chat.es.close();
   clearTimeout(chat.timer);
   clearTimeout(chat.annT);
-  chat.es = null; chat.key = null; chat.ok = false; chat.seen = 0; chat.myAnn = -1; chat.rostId = -1; chat.id = null;
+  chat.es = null; chat.key = null; chat.ok = false; chat.seen = 0; chat.myAnn = -1; chat.rostId = -1; chat.id = null; chat.lastWho = null;
   SEATS = {};
   $("#chat").hidden = true; $("#shell").classList.remove("room"); document.body.classList.remove("wide"); $("#chatLog").innerHTML = "";
 }
@@ -421,12 +423,14 @@ async function chatConnect(code){
     if(m.text.startsWith("§")) return;
     const log = $("#chatLog"), atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
     const ex = log.querySelector(".empty"); if(ex) ex.remove();
-    const d = document.createElement("div");
-    if(m.cid && m.cid === chat.cid){ d.className = "me"; d.textContent = m.text; }
-    else { d.className = "msg"; const b = document.createElement("b"); b.textContent = m.name; d.append(b, document.createTextNode(m.text)); }
+    const mine = !!(m.cid && m.cid === chat.cid), who = (m.cid || "") + "\n" + m.name;
+    const d = document.createElement("div"); d.className = "line" + (mine ? " mine" : "");
+    if(chat.lastWho !== who){ const w = document.createElement("div"); w.className = "who"; w.textContent = mine ? m.name + " (나)" : m.name; d.append(w); }
+    const bub = document.createElement("div"); bub.className = mine ? "me" : "msg"; bub.textContent = m.text; d.append(bub);
+    chat.lastWho = who;
     log.append(d);
     while(log.children.length > 100) log.firstChild.remove();
-    if(atEnd || d.className === "me") log.scrollTop = log.scrollHeight;
+    if(atEnd || mine) log.scrollTop = log.scrollHeight;
   };
   let lastN = 0;
   es.addEventListener("count", e => { try{ const n = JSON.parse(e.data).n; $("#chatN").textContent = n + "명 접속"; if(n > lastN && lastN) chatReannounce(400 + Math.random()*2500); lastN = n; }catch(x){} });
@@ -441,7 +445,7 @@ async function chatConnect(code){
 function chatSys(text){
   const log = $("#chatLog"), atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
   const ex = log.querySelector(".empty"); if(ex) ex.remove();
-  const d = document.createElement("div"); d.className = "sys"; d.textContent = text; log.append(d);
+  const d = document.createElement("div"); d.className = "sys"; d.textContent = text; log.append(d); chat.lastWho = null;
   while(log.children.length > 100) log.firstChild.remove();
   if(atEnd) log.scrollTop = log.scrollHeight;
 }
