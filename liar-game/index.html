@@ -48,6 +48,8 @@ main{max-width:760px;margin:auto;padding:20px 16px 60px}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
 .panel{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px;margin:16px 0}
 .seats{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-top:12px}
+.seats button small{display:block;font-weight:400;font-size:13px;opacity:.85;overflow-wrap:anywhere}
+.seats button.taken{opacity:.6;border-style:dashed}
 .role{border-radius:22px;padding:26px 18px;text-align:center;min-height:270px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;border:3px solid var(--ink);background:var(--card);cursor:pointer;user-select:none;width:100%}
 .role.cover{background:repeating-linear-gradient(45deg,var(--red) 0 18px,var(--red2) 18px 36px);color:#fff;border-color:var(--red)}
 .role.liar{background:#111;color:#fff;border-color:#111}
@@ -85,6 +87,7 @@ ol.steps{padding-left:22px}ol.steps li{margin:8px 0}
 .chat form{display:flex;gap:8px;margin-top:10px}
 .chat form input{flex:1}
 .chat form button{flex:none}
+.chat .sys{text-align:center;font-size:13px;opacity:.7;margin:4px 0}
 </style>
 </head>
 <body>
@@ -197,7 +200,14 @@ function decodeGame(text){
     return g;
   }catch(e){ return null; }
 }
-const seatName = (g,i) => g.names[i] || (i+1) + "번";
+/* 각자 자리를 고를 때 적은 이름이에요. 채팅 서버로 "누가 몇 번 자리"인지만 주고받아요 (역할·제시어는 안 보내요). */
+let SEATS = {};
+const myCid = (() => { let c = store.get("lg_cid"); if(typeof c !== "string" || !/^[a-z0-9]{1,16}$/.test(c)){ c = Math.random().toString(36).slice(2,10) || "me"; store.set("lg_cid", c); } return c; })();
+const cleanNick = s => clean(String(s || "").replace(/\s+/g, " ")).slice(0, 12);
+const seatName = (g,i) => {
+  if(g === G && S){ if(S.seat === i && S.name) return S.name; const p = SEATS[i]; if(p) return p.name; }
+  return g.names[i] || (i+1) + "번";
+};
 function deal(g, r){
   const pairs = [];
   g.cats.forEach(c => c.w.forEach(w => pairs.push([c.n, w])));
@@ -249,8 +259,8 @@ function heroSVG(){
   </svg>`;
 }
 
-function render(){
-  window.scrollTo(0,0);
+function render(keepScroll){
+  if(!keepScroll) window.scrollTo(0,0);
   ({home, create, join, game, pass, words, how})[view]();
   chatSync();
 }
@@ -259,7 +269,7 @@ function render(){
    같은 초대 코드로 들어온 사람끼리 메시지를 주고받아요. 서버에는 초대 코드 대신 그 해시만 보내서
    제시어 목록이 서버로 가지 않아요. 서버에 연결이 안 되면 채팅 칸은 아예 안 보여요. */
 const CHAT_URL = "https://injun-liar.duckdns.org/chat";
-const chat = {key:null, es:null, ok:false, timer:null, cid:Math.random().toString(36).slice(2,10), fails:0, seen:0};
+const chat = {key:null, es:null, ok:false, timer:null, cid:myCid, fails:0, seen:0, myAnn:-1, annT:null};
 async function chatRoom(code){
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("liar-chat:" + code));
   return [...new Uint8Array(b)].slice(0,16).map(x => x.toString(16).padStart(2,"0")).join("");
@@ -267,13 +277,46 @@ async function chatRoom(code){
 function chatStop(){
   if(chat.es) chat.es.close();
   clearTimeout(chat.timer);
-  chat.es = null; chat.key = null; chat.ok = false; chat.seen = 0;
+  clearTimeout(chat.annT);
+  chat.es = null; chat.key = null; chat.ok = false; chat.seen = 0; chat.myAnn = -1; chat.id = null;
+  SEATS = {};
   $("#chat").hidden = true; $("#chatLog").innerHTML = "";
 }
+const seated = () => !!(G && S && S.seat !== null && S.seat < G.n);
+function chatShow(){ $("#chat").hidden = !(chat.ok && view === "game" && seated()); }
+/* 내 자리와 이름을 같은 방 사람들에게 알려요. seat가 -1이면 자리에서 일어났다는 뜻이에요. */
+async function chatAnnounce(seat, refresh, retry){
+  if(!chat.id || !chat.ok) return;
+  const name = seat < 0 ? (S && S.name) || "참가자" : S && S.name;
+  if(!name) return;
+  try{
+    const r = await fetch(CHAT_URL + "/rooms/" + chat.id + "/messages", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({name, text:"§자리:" + seat + (refresh ? ":r" : ""), cid:chat.cid})});
+    if(r.status === 429 && !retry) setTimeout(() => chatAnnounce(seat, refresh, true), 5000 + Math.random()*3000);
+  }catch(e){}
+}
+/* 새로 들어온 사람이 지난 기록에서 내 자리를 못 볼 것 같을 때만 다시 알려요 (기록은 최근 40개만 남아요). */
+function chatReannounce(delay){
+  clearTimeout(chat.annT);
+  chat.annT = setTimeout(() => {
+    if(!seated() || !S.name) return;
+    const p = SEATS[S.seat];
+    if(p && p.cid === chat.cid && p.name === S.name && chat.myAnn >= 0 && chat.seen - chat.myAnn < 25) return;
+    chatAnnounce(S.seat, true);
+  }, delay);
+}
+let namesT = null;
+function namesChanged(){
+  clearTimeout(namesT);
+  namesT = setTimeout(() => {
+    if(view !== "game" || !G || !S) return;
+    if(!seated()){ const el = $(".seats"); if(el) el.innerHTML = seatsHTML(G); }
+    else render(true);
+  }, 120);
+}
 function chatSync(){
-  const want = CHAT_URL && view === "game" && G && S && S.seat !== null && S.seat < G.n && window.EventSource && window.crypto && crypto.subtle;
+  const want = CHAT_URL && view === "game" && G && S && window.EventSource && window.crypto && crypto.subtle;
   if(!want){ if(chat.key) chatStop(); return; }
-  if(chat.key === S.code) return;
+  if(chat.key === S.code){ chatShow(); return; }
   chatStop();
   chat.key = S.code; chat.fails = 0;
   chatConnect(S.code);
@@ -284,11 +327,27 @@ async function chatConnect(code){
   if(chat.key !== code) return;
   const es = new EventSource(CHAT_URL + "/rooms/" + id + "/events");
   chat.es = es; chat.id = id;
-  es.onopen = () => { chat.ok = true; chat.fails = 0; $("#chat").hidden = false; chatEmpty(); };
+  es.onopen = () => { chat.ok = true; chat.fails = 0; chatShow(); chatEmpty(); chatReannounce(1500); };
   es.onmessage = e => {
     let m; try{ m = JSON.parse(e.data); }catch(x){ return; }
     if(!m || typeof m.text !== "string" || m.id <= chat.seen) return;
     chat.seen = m.id;
+    const pm = /^§자리:(-?\d+)(:r)?$/.exec(m.text);
+    if(pm){
+      if(!m.cid || !G) return;
+      const i = +pm[1], nm = cleanNick(m.name);
+      if(m.cid === chat.cid) chat.myAnn = m.id;
+      let changed = false;
+      for(const k in SEATS) if(SEATS[k].cid === m.cid){ delete SEATS[k]; changed = true; }
+      if(i >= 0 && i < G.n && nm){
+        const old = SEATS[i];
+        SEATS[i] = {name:nm, cid:m.cid};
+        changed = changed || !old || old.name !== nm || old.cid !== m.cid;
+        if(!pm[2]) chatSys(`${nm} 님이 ${i+1}번 자리에 들어왔어요`);
+      }
+      if(changed) namesChanged();
+      return;
+    }
     const log = $("#chatLog"), atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
     const ex = log.querySelector(".empty"); if(ex) ex.remove();
     const d = document.createElement("div");
@@ -298,7 +357,8 @@ async function chatConnect(code){
     while(log.children.length > 100) log.firstChild.remove();
     if(atEnd || d.className === "me") log.scrollTop = log.scrollHeight;
   };
-  es.addEventListener("count", e => { try{ $("#chatN").textContent = JSON.parse(e.data).n + "명 접속"; }catch(x){} });
+  let lastN = 0;
+  es.addEventListener("count", e => { try{ const n = JSON.parse(e.data).n; $("#chatN").textContent = n + "명 접속"; if(n > lastN && lastN) chatReannounce(400 + Math.random()*2500); lastN = n; }catch(x){} });
   es.onerror = () => {
     if(chat.es !== es) return;
     if(chat.ok){ $("#chatN").textContent = "다시 연결하는 중…"; return; }
@@ -306,14 +366,21 @@ async function chatConnect(code){
     if(++chat.fails <= 5) chat.timer = setTimeout(() => { if(chat.key === code) chatConnect(code); }, 15000 * chat.fails);
   };
 }
+function chatSys(text){
+  const log = $("#chatLog"), atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+  const ex = log.querySelector(".empty"); if(ex) ex.remove();
+  const d = document.createElement("div"); d.className = "sys"; d.textContent = text; log.append(d);
+  while(log.children.length > 100) log.firstChild.remove();
+  if(atEnd) log.scrollTop = log.scrollHeight;
+}
 function chatEmpty(){ const log = $("#chatLog"); if(!log.children.length) log.innerHTML = `<div class="empty">같은 방에 들어온 사람끼리 채팅할 수 있어요.</div>`; }
 $("#chatF").onsubmit = async e => {
   e.preventDefault();
   const inp = $("#chatIn"), text = inp.value.trim();
-  if(!text || !chat.id || !G || S.seat === null) return;
+  if(!text || !chat.id || !seated()) return;
   inp.value = "";
   try{
-    const r = await fetch(CHAT_URL + "/rooms/" + chat.id + "/messages", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({name:seatName(G, S.seat), text, cid:chat.cid})});
+    const r = await fetch(CHAT_URL + "/rooms/" + chat.id + "/messages", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({name:S.name || seatName(G, S.seat), text, cid:chat.cid})});
     if(r.status === 429) toast("너무 빨리 보내고 있어요. 잠깐 뒤에 다시 보내 주세요");
     else if(!r.ok) throw 0;
   }catch(x){ inp.value = text; toast("메시지를 보내지 못했어요"); }
@@ -345,7 +412,7 @@ function create(){
   if(setup.cat >= W.cats.length) setup.cat = -1;
   app.innerHTML = `
   <h2>${multi ? "방 만들기" : "폰 한 대로 하기"}</h2>
-  <p class="hint">${multi ? "방을 만들면 초대 링크와 코드가 나와요. 친구들은 그걸로 각자 폰에서 참가해요." : "준비가 끝나면 폰을 한 사람씩 넘겨 가며 역할을 확인해요."}</p>
+  <p class="hint">${multi ? "방을 만들면 초대 링크와 코드가 나와요. 친구들은 그걸로 각자 폰에서 들어와 자리를 고르면서 이름을 적어요." : "준비가 끝나면 폰을 한 사람씩 넘겨 가며 역할을 확인해요."}</p>
   <label for="cCat">주제</label>
   <select id="cCat"><option value="-1">모든 주제 섞기</option>${W.cats.map((c,i)=>`<option value="${i}" ${i===setup.cat?"selected":""}>${esc(c.n)} (${c.w.length})</option>`).join("")}</select>
   <div class="grid2">
@@ -355,25 +422,25 @@ function create(){
   <label>모드</label>
   <div class="seg" id="cM"><button data-m="0">일반</button><button data-m="1">바보 모드</button></div>
   <p class="hint" id="cMh"></p>
-  <label for="cNames">이름 (선택)</label>
+  ${multi ? "" : `<label for="cNames">이름 (선택)</label>
   <textarea id="cNames" style="min-height:96px" placeholder="한 줄에 한 명씩, 또는 쉼표로 구분&#10;비워 두면 1번, 2번…으로 표시돼요">${esc(setup.names)}</textarea>
-  <p class="hint" id="cNh"></p>
+  <p class="hint" id="cNh"></p>`}
   <div class="row" style="margin-top:18px"><button class="ghost" id="cBack">뒤로</button><button class="pri" id="cGo">${multi ? "방 만들기" : "시작하기"}</button></div>`;
   const fillL = () => { const n = +$("#cN").value; const max = Math.max(1, Math.min(3, n-2)); if(setup.l > max) setup.l = max; $("#cL").innerHTML = [...Array(max)].map((_,i)=>`<option ${i+1===setup.l?"selected":""}>${i+1}</option>`).join(""); };
   const fillM = () => { [...$("#cM").children].forEach(b => b.setAttribute("aria-pressed", +b.dataset.m === setup.m)); $("#cMh").textContent = setup.m ? "라이어도 다른 제시어를 받아서, 자기가 라이어인 줄 모르고 시작해요." : "라이어는 주제만 보고 제시어는 못 봐요."; };
-  const checkNames = () => { const nm = parseWords($("#cNames").value); const n = +$("#cN").value; $("#cNh").textContent = nm.length && nm.length !== n ? `이름 ${nm.length}개를 넣었어요. 인원(${n}명)과 다르면 ${nm.length>n?"뒤쪽 이름은 빠져요":"나머지는 번호로 표시돼요"}.` : ""; };
+  const checkNames = () => { if(!$("#cNames")) return; const nm = parseWords($("#cNames").value); const n = +$("#cN").value; $("#cNh").textContent = nm.length && nm.length !== n ? `이름 ${nm.length}개를 넣었어요. 인원(${n}명)과 다르면 ${nm.length>n?"뒤쪽 이름은 빠져요":"나머지는 번호로 표시돼요"}.` : ""; };
   fillL(); fillM(); checkNames();
   $("#cN").onchange = () => { setup.n = +$("#cN").value; fillL(); checkNames(); };
   $("#cL").onchange = () => setup.l = +$("#cL").value;
   $("#cCat").onchange = () => setup.cat = +$("#cCat").value;
   $("#cM").onclick = e => { const b = e.target.closest("button"); if(b){ setup.m = +b.dataset.m; fillM(); } };
-  $("#cNames").oninput = () => { setup.names = $("#cNames").value; checkNames(); };
+  if($("#cNames")) $("#cNames").oninput = () => { setup.names = $("#cNames").value; checkNames(); };
   $("#cBack").onclick = () => go("home");
   $("#cGo").onclick = () => {
     const cats = (setup.cat < 0 ? W.cats : [W.cats[setup.cat]]).filter(c => c.w.length).map(c => ({n:clean(c.n), w:c.w.map(clean)}));
     if(!cats.length){ toast("제시어가 있는 주제가 없어요. 단어 관리에서 먼저 넣어 주세요"); return; }
     if(setup.m === 1 && cats.reduce((a,c)=>a+c.w.length,0) < 2){ toast("바보 모드는 제시어가 2개 이상 있어야 해요"); return; }
-    const g = {seed: Date.now().toString(36) + Math.floor(Math.random()*1e6).toString(36), n:setup.n, l:setup.l, m:setup.m, names:parseWords(setup.names).slice(0, setup.n), cats};
+    const g = {seed: Date.now().toString(36) + Math.floor(Math.random()*1e6).toString(36), n:setup.n, l:setup.l, m:setup.m, names:multi ? [] : parseWords(setup.names).slice(0, setup.n), cats};
     if(multi){ g.code = encodeGame(g); openGame(g.code, true); }
     else { P = {g, r:1, i:0, shown:false, reveal:false}; go("pass"); }
   };
@@ -402,7 +469,14 @@ function openGame(text, isNew){
   view = "game"; render();
   return true;
 }
-const saveS = () => store.set(LS_GAME, {code:S.code, seat:S.seat, r:S.r, host:S.host});
+const saveS = () => store.set(LS_GAME, {code:S.code, seat:S.seat, r:S.r, host:S.host, name:S.name || ""});
+let nickDraft = null;
+function seatsHTML(g){
+  return [...Array(g.n)].map((_,i) => {
+    const p = SEATS[i], other = p && p.cid !== chat.cid, nm = p ? p.name : g.names[i];
+    return `<button data-s="${i}" class="${other ? "taken" : ""}">${i+1}번${nm ? `<small>${esc(nm)}${other ? " (들어옴)" : ""}</small>` : ""}</button>`;
+  }).join("");
+}
 function inviteLink(){ return BASE_URL ? BASE_URL + "#" + G.code : ""; }
 
 function game(){
@@ -420,11 +494,25 @@ function game(){
     app.innerHTML = `
     <h2>내 자리를 골라 주세요</h2>
     <p class="hint">${info}</p>
-    <p>한 사람이 한 자리씩 골라야 해요. 다른 사람 자리를 고르면 남의 제시어가 보여요.</p>
-    <div class="seats">${[...Array(g.n)].map((_,i)=>`<button data-s="${i}">${esc(seatName(g,i))}</button>`).join("")}</div>
+    <label for="gNick">내 이름</label>
+    <input id="gNick" maxlength="12" autocomplete="nickname" placeholder="다른 사람에게 보일 이름" value="${esc(nickDraft !== null ? nickDraft : (S.name || store.get("lg_nick") || ""))}">
+    <p style="margin-top:14px">이름을 적고 빈 자리를 골라 주세요. 다른 사람 자리를 고르면 남의 제시어가 보여요.</p>
+    <div class="seats">${seatsHTML(g)}</div>
     ${S.host ? invite : ""}
     <div class="row" style="margin-top:16px"><button class="ghost" id="gLeave">방 나가기</button>${S.host ? "" : `<button class="ghost" id="gInv">초대 정보 보기</button>`}</div>`;
-    $(".seats").onclick = async e => { const b = e.target.closest("button"); if(!b) return; const i = +b.dataset.s; if(await ask(`${seatName(g,i)} 자리가 맞나요?`, "고른 뒤에는 이 폰에 내 자리로 저장돼요.", "이 자리로")){ S.seat = i; saveS(); render(); } };
+    $("#gNick").oninput = () => { nickDraft = $("#gNick").value; };
+    $(".seats").onclick = async e => {
+      const b = e.target.closest("button"); if(!b) return;
+      const i = +b.dataset.s, name = cleanNick($("#gNick").value) || cleanNick(g.names[i]);
+      if(!name){ toast("이름을 먼저 적어 주세요"); $("#gNick").focus(); return; }
+      const p = SEATS[i], taken = p && p.cid !== chat.cid;
+      const ok = taken
+        ? await ask(`${i+1}번은 ${p.name} 님이 이미 고른 자리예요`, `그래도 '${name}'(으)로 이 자리에 들어갈까요? 같은 사람이 폰을 바꿨을 때만 들어가 주세요.`, "그래도 들어가기")
+        : await ask(`${i+1}번 자리에 '${name}'(으)로 들어갈까요?`, "고른 뒤에는 이 폰에 내 자리로 저장돼요.", "이 자리로");
+      if(!ok) return;
+      S.seat = i; S.name = name; nickDraft = null; store.set("lg_nick", name); saveS(); render();
+      chatAnnounce(i, false);
+    };
     bindInvite(); bindLeave();
     const gi = $("#gInv"); if(gi) gi.onclick = () => { S.host = true; render(); };
     return;
@@ -444,12 +532,12 @@ function game(){
   ${rev}
   <p class="hint">${info}</p>
   ${S.host ? invite : ""}
-  <div class="row" style="margin-top:16px"><button class="ghost" id="gSeat">자리 다시 고르기</button><button class="ghost" id="gLeave">방 나가기</button>${S.host ? "" : `<button class="ghost" id="gInv">초대 정보 보기</button>`}</div>`;
+  <div class="row" style="margin-top:16px"><button class="ghost" id="gSeat">자리·이름 다시 고르기</button><button class="ghost" id="gLeave">방 나가기</button>${S.host ? "" : `<button class="ghost" id="gInv">초대 정보 보기</button>`}</div>`;
   $("#gCard").onclick = () => { S.shown = !S.shown; render(); };
   $("#gPrev").onclick = () => { S.r--; S.shown = S.reveal = false; saveS(); render(); };
   $("#gNext").onclick = () => { S.r++; S.shown = S.reveal = false; saveS(); render(); };
   $("#gReveal").onclick = async () => { if(S.reveal || await ask("정답을 공개할까요?", "투표와 라이어의 정답 맞히기가 끝난 뒤에 눌러 주세요.", "공개")){ S.reveal = !S.reveal; render(); } };
-  $("#gSeat").onclick = async () => { if(await ask("자리를 다시 고를까요?", "실수로 잘못 골랐을 때만 바꿔 주세요.", "다시 고르기")){ S.seat = null; S.shown = false; saveS(); render(); } };
+  $("#gSeat").onclick = async () => { if(await ask("자리를 다시 고를까요?", "실수로 잘못 골랐을 때만 바꿔 주세요.", "다시 고르기")){ chatAnnounce(-1); nickDraft = S.name || null; S.seat = null; S.shown = false; saveS(); render(); } };
   const gi = $("#gInv"); if(gi) gi.onclick = () => { S.host = true; saveS(); render(); };
   bindInvite(); bindLeave();
 }
@@ -459,7 +547,7 @@ function bindInvite(){
   if(c) c.onclick = () => copy(G.code, "코드를 복사했어요", t);
 }
 function bindLeave(){
-  $("#gLeave").onclick = async () => { if(await ask("방에서 나갈까요?", "같은 링크나 코드로 다시 들어오면 이어서 할 수 있어요.", "나가기")){ store.set(LS_GAME, null); G = S = null; try{ location.hash = ""; }catch(e){} go("home"); } };
+  $("#gLeave").onclick = async () => { if(await ask("방에서 나갈까요?", "같은 링크나 코드로 다시 들어오면 이어서 할 수 있어요.", "나가기")){ if(seated()) chatAnnounce(-1); store.set(LS_GAME, null); G = S = null; try{ location.hash = ""; }catch(e){} go("home"); } };
 }
 
 function pass(){
