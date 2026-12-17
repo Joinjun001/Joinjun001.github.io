@@ -31,13 +31,13 @@ textarea{min-height:180px;line-height:1.6;resize:vertical}
 label{display:block;font-weight:600;font-size:14px;margin:16px 0 6px}
 .hint{color:var(--soft);font-size:13px;margin:6px 0 0}
 header{background:var(--card);border-bottom:1px solid var(--line)}
-.bar{max-width:1080px;margin:auto;padding:8px 16px;display:flex;align-items:center;gap:10px}
+.bar{max-width:720px;margin:auto;padding:8px 16px;display:flex;align-items:center;gap:10px}
 .bar b{font-weight:700;font-size:16px;flex:1;cursor:pointer}
 .bar button{min-height:36px;border:0;background:transparent;color:var(--soft);font-weight:500;padding:4px 8px}
 .bar button:hover{color:var(--ink)}
 .shell{max-width:720px;margin:auto;padding:24px 16px 60px}
-.shell.room{max-width:1080px}
-@media(min-width:900px){.shell.room{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start}.shell.room .chat{position:sticky;top:16px;height:calc(100vh - 100px);height:calc(100dvh - 100px);margin:0}.shell.room .chat .log{height:auto}}
+.wide .bar,.shell.room{max-width:1080px}
+@media(min-width:900px){.shell.room{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start}.shell.room{padding-bottom:24px}.shell.room .chat{position:sticky;top:16px;height:calc(100vh - 110px);height:calc(100dvh - 110px);margin:0}.shell.room .chat .log{flex:1 1 0;height:auto}}
 .intro{margin:4px 0 20px}.intro p{color:var(--soft);margin:4px 0 0}
 .box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
 .box .q{margin:0 0 12px;font-size:14px;color:var(--soft)}
@@ -100,7 +100,7 @@ ol.steps{padding-left:22px}ol.steps li{margin:8px 0}
 .chat[hidden]{display:none}
 .chat .ch{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
 .chat .ch span{font-size:12px;color:var(--soft)}
-.chat .log{flex:1;height:280px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:12px 14px;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.chat .log{flex:1 1 auto;height:300px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:12px 14px;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
 .chat .log .me{align-self:flex-end;background:var(--ink);color:var(--bg);border-radius:14px 14px 4px 14px;padding:6px 11px;max-width:85%}
 .chat .log .msg{align-self:flex-start;background:var(--sub);border-radius:14px 14px 14px 4px;padding:6px 11px;max-width:85%}
 .chat .log .msg b{display:block;font-size:11px;color:var(--soft);font-weight:600}
@@ -299,10 +299,10 @@ function chatStop(){
   clearTimeout(chat.annT);
   chat.es = null; chat.key = null; chat.ok = false; chat.seen = 0; chat.myAnn = -1; chat.rostId = -1; chat.id = null;
   SEATS = {};
-  $("#chat").hidden = true; $("#shell").classList.remove("room"); $("#chatLog").innerHTML = "";
+  $("#chat").hidden = true; $("#shell").classList.remove("room"); document.body.classList.remove("wide"); $("#chatLog").innerHTML = "";
 }
 const seated = () => !!(G && S && S.seat !== null && S.seat < slots(G));
-function chatShow(){ const on = chat.ok && view === "game" && seated(); $("#chat").hidden = !on; $("#shell").classList.toggle("room", on); }
+function chatShow(){ const on = chat.ok && view === "game" && seated(); $("#chat").hidden = !on; $("#shell").classList.toggle("room", on); document.body.classList.toggle("wide", on); }
 async function chatPost(text, name){
   if(!chat.id || !chat.ok) return 0;
   try{
@@ -728,7 +728,7 @@ function game(){
       ${list.length ? `<div class="people">${list.map(i => `<span>${esc(seatName(g,i))}${S.seat === i ? " (나)" : `<button class="x" data-k="${i}" aria-label="${esc(seatName(g,i))} 빼기">×</button>`}</span>`).join("")}</div>` : `<p class="hint">연결하는 중…</p>`}
       <p class="hint" style="margin-top:8px">나간 사람이 목록에 남아 있으면 ×로 빼 주세요.</p>
     </div>
-    ${online ? `<button class="pri" id="gStart" style="width:100%">${list.length}명으로 게임 시작</button><p class="hint" style="text-align:center">3명 이상이면 누구든 눌러도 돼요. 누르면 모두의 화면이 같이 넘어가요.</p>`
+    ${online ? `<button class="pri" id="gStart" style="width:100%" ${list.length < 3 ? "disabled" : ""}>${list.length}명으로 게임 시작</button><p class="hint" style="text-align:center">${list.length < 3 ? `${3 - list.length}명 더 들어오면 시작할 수 있어요. ` : ""}3명 이상이면 누구든 눌러도 돼요. 누르면 모두의 화면이 같이 넘어가요.</p>`
       : `<div class="panel"><h3>채팅 서버에 연결이 안 돼요</h3><p class="hint">서버 없이 하려면 다 같이 인원 수를 똑같이 고르고, 각자 1번부터 서로 다른 번호로 들어와 있어야 해요.</p>
          <div class="row" style="margin-top:8px"><select id="gOffN">${[...Array(18)].map((_,i)=>`<option>${i+3}</option>`).join("")}</select><button class="dark" id="gOff">이 인원으로 시작</button></div></div>`}
     ${bottom(rename)}`;
