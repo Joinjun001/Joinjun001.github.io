@@ -1,19 +1,43 @@
 "use strict";
 /* 우리끼리 라이어 게임 채팅 중계 서버. 외부 패키지 없이 Node 기본 기능만 씁니다.
    방 번호(초대 코드의 해시)마다 메시지를 받아 같은 방 사람들에게 바로 전달하고,
-   늦게 들어온 사람을 위해 최근 메시지 몇 개만 메모리에 잠깐 들고 있어요. 디스크에는 아무것도 저장하지 않아요. */
-var http = require("http");
+   늦게 들어온 사람을 위해 최근 메시지 몇 개만 메모리에 잠깐 들고 있어요.
+   짧은 초대 코드: 방 정보를 브라우저에서 암호화해서 보내면 코드의 해시 아래 그대로 보관해요.
+   서버는 코드 자체를 받지 않아서 내용을 풀 수 없어요. 30일 동안 안 쓰면 지워요.
+   systemd 의 StateDirectory 가 있으면 거기 codes.json 으로 저장해서 재시작해도 남아요. */
+var http = require("http"), fs = require("fs"), path = require("path");
 
 var PORT = +process.env.PORT || 8787;
 var ORIGINS = (process.env.ORIGINS || "https://joinjun001.github.io").split(",");
 var MAX_ROOMS = 300, MAX_CLIENTS = 30, MAX_CONN_PER_IP = 12;
-var HISTORY = 40, ROOM_TTL = 6 * 3600 * 1000;
+var HISTORY = 80, ROOM_TTL = 6 * 3600 * 1000;
 var MAX_LEN = 200, MAX_NAME = 20;
-var RATE_N = 8, RATE_MS = 10000;
+var RATE_N = 20, RATE_MS = 10000;
+var CODE_TTL = 30 * 24 * 3600 * 1000, MAX_CODES = 20000, MAX_CODE_DATA = 60000;
+var CODE_PUT_N = 30, CODE_GET_N = 60, CODE_RATE_MS = 600000;
+var STATE = process.env.STATE_DIRECTORY ? path.join(process.env.STATE_DIRECTORY.split(":")[0], "codes.json") : "";
 
 var rooms = new Map();   // id -> {clients:Set, hist:[], last:number, seq:number}
 var conns = new Map();   // ip -> 열린 연결 수
 var rate = new Map();    // ip -> {n, reset}
+var codes = new Map();   // 코드 해시 -> {d: 암호문, t: 마지막 사용}
+var codeRate = new Map();// "put:ip" / "get:ip" -> {n, reset}
+var saveT = null;
+if(STATE){ try{ var saved = JSON.parse(fs.readFileSync(STATE, "utf8")); Object.keys(saved).forEach(function(k){ if(/^[0-9a-f]{32}$/.test(k) && saved[k] && typeof saved[k].d === "string") codes.set(k, saved[k]); }); }catch(e){} }
+function saveCodes(){
+  if(!STATE || saveT) return;
+  saveT = setTimeout(function(){
+    saveT = null;
+    var o = {}; codes.forEach(function(v, k){ o[k] = v; });
+    try{ fs.writeFileSync(STATE + ".tmp", JSON.stringify(o)); fs.renameSync(STATE + ".tmp", STATE); }catch(e){ console.error("save failed", e.message); }
+  }, 2000);
+}
+function codeAllowed(key, max){
+  var now = Date.now(), b = codeRate.get(key);
+  if(!b || now > b.reset){ b = {n: 0, reset: now + CODE_RATE_MS}; codeRate.set(key, b); }
+  b.n++;
+  return b.n <= max;
+}
 
 function clientIp(req){
   var x = req.headers["x-forwarded-for"];
@@ -57,6 +81,8 @@ function allowed(ip){
 var server = http.createServer(function(req, res){
   var url = req.url.split("?")[0];
   if(url === "/chat/health"){ cors(req, res); return send(res, 200, "ok"); }
+  var cm = /^\/chat\/codes\/([0-9a-f]{32})$/.exec(url);
+  if(cm) return handleCode(req, res, cm[1]);
   var m = /^\/chat\/rooms\/([0-9a-f]{32})\/(events|messages)$/.exec(url);
   if(!m) return send(res, 404, "not found");
   var okOrigin = cors(req, res);
@@ -116,6 +142,44 @@ var server = http.createServer(function(req, res){
   send(res, 405, "method not allowed");
 });
 
+function handleCode(req, res, id){
+  var okOrigin = cors(req, res);
+  if(req.method === "OPTIONS"){
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+    res.setHeader("Access-Control-Max-Age", "86400");
+    return send(res, 204);
+  }
+  if(!okOrigin) return send(res, 403, "origin not allowed");
+  var ip = clientIp(req);
+  if(req.method === "GET"){
+    if(!codeAllowed("get:" + ip, CODE_GET_N)) return send(res, 429, "slow down");
+    var c = codes.get(id);
+    if(!c) return send(res, 404, "no code");
+    c.t = Date.now(); saveCodes();
+    res.writeHead(200, {"Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store"});
+    return res.end(JSON.stringify({data: c.d}));
+  }
+  if(req.method === "POST"){
+    var body = "", tooBig = false;
+    req.on("data", function(d){ body += d; if(body.length > MAX_CODE_DATA + 200){ tooBig = true; req.destroy(); } });
+    req.on("end", function(){
+      if(tooBig) return;
+      if(!codeAllowed("put:" + ip, CODE_PUT_N)) return send(res, 429, "slow down");
+      var j;
+      try{ j = JSON.parse(body); }catch(e){ return send(res, 400, "bad json"); }
+      var d = j && j.data;
+      if(typeof d !== "string" || !d || d.length > MAX_CODE_DATA || !/^[A-Za-z0-9+\/=]+$/.test(d)) return send(res, 400, "bad data");
+      if(codes.has(id)) return send(res, 409, "taken");
+      if(codes.size >= MAX_CODES) return send(res, 503, "full");
+      codes.set(id, {d: d, t: Date.now()}); saveCodes();
+      send(res, 201);
+    });
+    return;
+  }
+  send(res, 405, "method not allowed");
+}
+
 setInterval(function(){
   var now = Date.now();
   rooms.forEach(function(r, id){
@@ -123,6 +187,10 @@ setInterval(function(){
     else r.clients.forEach(function(c){ c.write(": ping\n\n"); });
   });
   rate.forEach(function(b, ip){ if(now > b.reset) rate.delete(ip); });
+  codeRate.forEach(function(b, k){ if(now > b.reset) codeRate.delete(k); });
+  var gone = 0;
+  codes.forEach(function(c, k){ if(now - c.t > CODE_TTL){ codes.delete(k); gone++; } });
+  if(gone) saveCodes();
 }, 25000);
 
 server.listen(PORT, "127.0.0.1", function(){ console.log("liar-chat listening on 127.0.0.1:" + PORT); });

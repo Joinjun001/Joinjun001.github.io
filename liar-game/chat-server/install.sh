@@ -68,6 +68,7 @@ ProtectSystem=strict
 ProtectHome=true
 PrivateTmp=true
 MemoryMax=128M
+StateDirectory=liar-chat
 
 [Install]
 WantedBy=multi-user.target
