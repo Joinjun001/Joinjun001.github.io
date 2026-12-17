@@ -7,10 +7,12 @@ SRC="https://raw.githubusercontent.com/Joinjun001/Joinjun001.github.io/main/liar
 DIR=/opt/liar-chat
 [ "$(id -u)" = 0 ] || { echo "!! sudo 를 붙여서 실행해 주세요."; exit 1; }
 [ -f /etc/systemd/system/liar-chat.service ] || { echo "!! 아직 설치가 안 돼 있어요. install.sh 를 먼저 실행해 주세요."; exit 1; }
-curl -fsSL "$SRC/server.js" -o "$DIR/server.js.new"
-node --check "$DIR/server.js.new"
+rm -f "$DIR/server.js.new"
+NEW="$DIR/server.new.js"
+curl -fsSL "$SRC/server.js" -o "$NEW"
+node --check "$NEW" || { rm -f "$NEW"; echo "!! 받은 파일에 문제가 있어서 아무것도 바꾸지 않았어요."; exit 1; }
 [ -f "$DIR/server.js" ] && cp "$DIR/server.js" "$DIR/server.js.old"
-mv "$DIR/server.js.new" "$DIR/server.js"
+mv "$NEW" "$DIR/server.js"
 mkdir -p /etc/systemd/system/liar-chat.service.d
 printf '[Service]\nStateDirectory=liar-chat\n' > /etc/systemd/system/liar-chat.service.d/state.conf
 systemctl daemon-reload
