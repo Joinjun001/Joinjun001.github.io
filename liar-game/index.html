@@ -93,6 +93,17 @@ ol.steps{padding-left:22px}ol.steps li{margin:8px 0}
 .invite details{flex-basis:100%;font-size:12px;color:var(--soft)}
 .invite summary{cursor:pointer;width:max-content}
 .invite textarea{margin-top:8px;min-height:64px}
+.rw{display:grid;gap:6px;margin-top:6px}
+.rwh{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:13px;color:var(--soft)}
+.rwh span{flex:1 1 auto}
+.rwh button{min-height:32px;padding:2px 10px;font-size:13px}
+.rwr{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:2px 4px 2px 12px}
+.rwr label{flex:1;display:flex;align-items:center;gap:8px;margin:0;font-weight:500;font-size:15px;cursor:pointer;min-height:40px}
+.rwr label input{width:18px;height:18px;min-height:0;flex:0 0 auto;accent-color:var(--ink)}
+.rwr small{color:var(--soft);font-weight:400;font-size:13px}
+.rwr .lnk{border:0;background:transparent;color:var(--soft);min-height:36px;padding:2px 10px;font-size:13px;font-weight:500}
+.rwr .lnk:hover{color:var(--ink)}
+.rwt{min-height:150px;margin:0 0 4px}
 .people{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .people span{display:inline-flex;align-items:center;gap:4px;background:var(--sub);border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-weight:500;font-size:14px}
 .people .x{min-height:0;padding:0 4px;border:0;background:transparent;font-size:16px;line-height:1;color:var(--soft)}
@@ -208,8 +219,13 @@ const RS = "\u001e", US = "\u001f", GS = "\u001d";
 /* 기본 단어 그대로인 주제는 이름만 담아서 초대 링크를 짧게 해요. 읽을 때 이 페이지의 기본 단어로 채워요. */
 const DEF_MARK = "\u0001";
 const sameAsDefault = c => { const d = DEFAULT.find(x => x[0] === c.n); return !!d && d[1].length === c.w.length && d[1].every(w => c.w.includes(w)); };
+const catsEnc = cats => cats.map(c => sameAsDefault(c) ? c.n + US + DEF_MARK : [c.n, ...c.w].join(US)).join(GS);
+function catsDec(str, ver){
+  const expand = a => { if(ver !== "1" && a.length === 2 && a[1] === DEF_MARK){ const d = DEFAULT.find(x => x[0] === a[0]); return d ? [...d[1]] : []; } return a.slice(1); };
+  return String(str).split(GS).map(x => { const a = x.split(US); return {n:a[0], w:expand(a)}; }).filter(c => c.n && c.w.length);
+}
 function encodeGame(g){
-  const s = [g.n === 0 ? "3" : "2", g.seed, g.n, g.l, g.m, g.names.join(US), g.cats.map(c => sameAsDefault(c) ? c.n + US + DEF_MARK : [c.n, ...c.w].join(US)).join(GS)].join(RS);
+  const s = [g.n === 0 ? "3" : "2", g.seed, g.n, g.l, g.m, g.names.join(US), catsEnc(g.cats)].join(RS);
   return "g-" + b32enc(new TextEncoder().encode(s));
 }
 function decodeGame(text){
@@ -218,8 +234,7 @@ function decodeGame(text){
   try{
     const p = new TextDecoder("utf-8",{fatal:true}).decode(b32dec(m[1])).split(RS);
     if(!["1","2","3"].includes(p[0]) || p.length < 7) return null;
-    const expand = a => { if(p[0] !== "1" && a.length === 2 && a[1] === DEF_MARK){ const d = DEFAULT.find(x => x[0] === a[0]); return d ? [...d[1]] : []; } return a.slice(1); };
-    const g = {seed:p[1], n:+p[2], l:+p[3], m:+p[4], names:p[5] ? p[5].split(US) : [], cats:p[6].split(GS).map(x => { const a = x.split(US); return {n:a[0], w:expand(a)}; }).filter(c => c.w.length)};
+    const g = {seed:p[1], n:+p[2], l:+p[3], m:+p[4], names:p[5] ? p[5].split(US) : [], cats:catsDec(p[6], p[0])};
     if(p[0] === "3" ? !(g.n === 0 && g.l >= 1 && g.l <= 3) : !(g.n >= 3 && g.n <= 20 && g.l >= 1 && g.l < g.n)) return null;
     if(!g.cats.length) return null;
     g.code = "g-" + m[1];
@@ -243,7 +258,8 @@ function deal(g, r, roster, L){
   const pairs = [];
   g.cats.forEach(c => c.w.forEach(w => pairs.push([c.n, w])));
   const P = pairs.length, cyc = Math.floor((r-1)/P);
-  const [topic, word] = shuffle(pairs, rng(g.seed+":w:"+cyc))[(r-1) % P];
+  const ws = g.wseed || g.seed;
+  const [topic, word] = shuffle(pairs, rng(ws+":w:"+cyc))[(r-1) % P];
   const liars = shuffle(roster, rng(g.seed+":l:"+r)).slice(0, L);
   let fake = null;
   if(g.m === 1){
@@ -251,7 +267,7 @@ function deal(g, r, roster, L){
     let pool = grp ? pairs.filter(p => p[0] === topic && p[1] !== word && grp.includes(p[1])) : [];
     if(!pool.length) pool = pairs.filter(p => p[0] === topic && p[1] !== word);
     if(!pool.length) pool = pairs.filter(p => p[1] !== word);
-    if(pool.length) fake = pool[Math.floor(rng(g.seed+":f:"+r)() * pool.length)][1];
+    if(pool.length) fake = pool[Math.floor(rng(ws+":f:"+r)() * pool.length)][1];
   }
   const first = roster[Math.floor(rng(g.seed+":s:"+r)() * roster.length)];
   return {topic, word, liars, fake, first};
@@ -290,7 +306,7 @@ function render(keepScroll){
    같은 초대 코드로 들어온 사람끼리 메시지를 주고받아요. 서버에는 초대 코드 대신 그 해시만 보내서
    제시어 목록이 서버로 가지 않아요. 서버에 연결이 안 되면 채팅 칸은 아예 안 보여요. */
 const CHAT_URL = "https://injun-liar.duckdns.org/chat";
-const chat = {key:null, es:null, ok:false, timer:null, cid:myCid, fails:0, seen:0, myAnn:-1, rostId:-1, annT:null};
+const chat = {key:null, es:null, ok:false, timer:null, cid:myCid, fails:0, seen:0, myAnn:-1, rostId:-1, wordId:-1, annT:null};
 async function chatRoom(code){
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("liar-chat:" + code));
   return [...new Uint8Array(b)].slice(0,16).map(x => x.toString(16).padStart(2,"0")).join("");
@@ -299,7 +315,8 @@ function chatStop(){
   if(chat.es) chat.es.close();
   clearTimeout(chat.timer);
   clearTimeout(chat.annT);
-  chat.es = null; chat.key = null; chat.ok = false; chat.seen = 0; chat.myAnn = -1; chat.rostId = -1; chat.id = null; chat.lastWho = null;
+  chat.es = null; chat.key = null; chat.ok = false; chat.seen = 0; chat.myAnn = -1; chat.rostId = -1; chat.wordId = -1; chat.id = null; chat.lastWho = null;
+  RW = null;
   SEATS = {};
   $("#chat").hidden = true; $("#shell").classList.remove("room"); document.body.classList.remove("wide"); $("#chatLog").innerHTML = "";
 }
@@ -332,6 +349,12 @@ function chatReannounce(delay){
     }
     const k = latestRound();
     if(dyn(G) && k && seated() && !(chat.rostId >= 0 && chat.seen - chat.rostId < 25)) chatPost("§판:" + k + ":" + S.rost[k].join("."));
+    const lw = wordEntry(Infinity);
+    if(dyn(G) && lw && seated() && !(chat.wordId >= 0 && chat.seen - chat.wordId < 25)){
+      const cur = wordEntry(Math.max(1, k));
+      if(cur && cur.t !== lw.t) chatPost(wordMsg(cur));
+      chatPost(wordMsg(lw));
+    }
   }, delay);
 }
 let namesT = null;
@@ -341,7 +364,7 @@ function namesChanged(){
     if(view !== "game" || !G || !S) return;
     saveS();
     if(!seated()){ const el = $("#joinBox"); if(el) fillJoin(); }
-    else render(true);
+    else if(!RW) render(true);
   }, 120);
 }
 /* 빈 자리: 다른 사람이 안 앉았고, 지금 판 명단에도 없는 가장 앞 번호예요. */
@@ -420,6 +443,7 @@ async function chatConnect(code){
     if((x = /^§자리:(-?\d+)(?::([ro]))?(?::(\d+))?$/.exec(m.text))){ if(m.cid && G) onSeatMsg(m, x); return; }
     if((x = /^§빼기:(\d+):([a-z0-9]{1,16})$/.exec(m.text))){ if(G) onKickMsg(m, x); return; }
     if((x = /^§판:(\d+):([\d.]+)$/.exec(m.text))){ if(G && dyn(G)) onRosterMsg(m, x); return; }
+    if((x = /^§단어:(\d+):(\d+):([a-z2-9]{10})$/.exec(m.text))){ if(G && dyn(G)) onWordsMsg(m, x); return; }
     if(m.text.startsWith("§")) return;
     const log = $("#chatLog"), atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
     const ex = log.querySelector(".empty"); if(ex) ex.remove();
@@ -459,6 +483,133 @@ $("#chatF").onsubmit = async e => {
   if(st === 429) toast("너무 빨리 보내고 있어요. 잠깐 뒤에 다시 보내 주세요");
   else if(st !== 204){ inp.value = text; toast("메시지를 보내지 못했어요"); }
 };
+
+/* ---------- 방마다 단어 ----------
+   방 단어를 바꾸면 새 단어 목록을 이 방 코드로 암호화해 채팅 서버에 맡기고, 채팅으로 "§단어:라운드:순번:토큰"만 알려요.
+   서버는 방 코드를 모르니 목록을 풀 수 없어요. 각 폰은 토큰으로 받아서 그 라운드부터 새 단어로 계산해요. */
+let RW = null; // 방 안에서 단어를 고치는 중이면 그 상태예요
+function wordEntry(r){
+  let best = null;
+  for(const e of (S && S.wv) || []) if(e.r <= r && (!best || e.s > best.s || (e.s === best.s && e.t > best.t))) best = e;
+  return best;
+}
+const wordMsg = e => "§단어:" + e.r + ":" + e.s + ":" + e.t;
+function roomWords(r){
+  const e = wordEntry(r);
+  if(!e) return {cats:G.cats, wseed:G.seed};
+  const str = S.wc && S.wc[e.t];
+  if(str == null){ fetchWords(e.t); return null; }
+  const cats = catsDec(str, "2");
+  return cats.length ? {cats, wseed:G.seed + ":" + e.t} : {cats:G.cats, wseed:G.seed};
+}
+const latestCats = () => { const w = roomWords(Infinity); return w && w.cats; };
+async function wordKeys(code, t){
+  const h = async s => new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
+  const id = [...(await h("liar-words:" + code + ":" + t))].slice(0,16).map(x => x.toString(16).padStart(2,"0")).join("");
+  const key = await crypto.subtle.importKey("raw", await h("liar-wkey:" + code + ":" + t), "AES-GCM", false, ["encrypt","decrypt"]);
+  return {id, key};
+}
+const wBusy = {}, wFail = {};
+async function fetchWords(t, tries){
+  tries = tries || 0;
+  if(!G || !S || (S.wc && S.wc[t] != null) || wBusy[t] || !(window.crypto && crypto.subtle)) return;
+  if(!tries && wFail[t] && Date.now() - wFail[t] < 15000) return;
+  wBusy[t] = 1;
+  const code = G.code;
+  let ok = false;
+  try{
+    const {id, key} = await wordKeys(code, t);
+    const r = await fetch(CHAT_URL + "/codes/" + id);
+    if(r.status === 200){
+      const all = unb64((await r.json()).data);
+      const str = new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM", iv:all.slice(0,12)}, key, all.slice(12)));
+      if(G && G.code === code){ S.wc = S.wc || {}; S.wc[t] = str; ok = true; namesChanged(); }
+    }
+  }catch(e){}
+  delete wBusy[t];
+  if(!ok){ wFail[t] = Date.now(); if(tries < 3 && G && G.code === code) setTimeout(() => fetchWords(t, tries + 1), 3000 * (tries + 1)); }
+}
+function onWordsMsg(m, x){
+  const e = {r:+x[1], s:+x[2], t:x[3]};
+  if(!(e.r >= 1 && e.s >= 1)) return;
+  const before = wordEntry(Infinity);
+  if(!before || e.s >= before.s) chat.wordId = m.id;
+  S.wv = S.wv || [];
+  if(S.wv.some(o => o.t === e.t)) return;
+  S.wv.push(e);
+  if(S.wv.length > 12) S.wv = S.wv.sort((a,b) => a.s - b.s).slice(-12);
+  S.wc = S.wc || {};
+  for(const k of Object.keys(S.wc)) if(!S.wv.some(o => o.t === k)) delete S.wc[k];
+  fetchWords(e.t);
+  const now = wordEntry(Infinity);
+  if(now && now.t === e.t && seated() && !m.hist){
+    const k = latestRound();
+    chatSys(`${cleanNick(m.name) || "누군가"} 님이 이 방 단어를 바꿨어요. ${k >= e.r ? "이번 라운드부터" : k ? "다음 라운드부터" : "게임을 시작하면"} 바뀐 단어로 해요`);
+  }
+  namesChanged();
+}
+async function postWords(cats){
+  if(!chat.ok || !G || !S) return "off";
+  const code = G.code, str = catsEnc(cats), plain = new TextEncoder().encode(str);
+  if(plain.length > 40000) return "big";
+  let t = null;
+  try{
+    for(let i = 0; i < 4 && !t; i++){
+      const c = [...crypto.getRandomValues(new Uint8Array(10))].map(b => SC[b & 31]).join("");
+      const {id, key} = await wordKeys(code, c);
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const ct = new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM", iv}, key, plain));
+      const all = new Uint8Array(12 + ct.length); all.set(iv); all.set(ct, 12);
+      const r = await fetch(CHAT_URL + "/codes/" + id, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({data:b64(all)})});
+      if(r.status === 201) t = c;
+      else if(r.status === 429) return "slow";
+      else if(r.status !== 409) return "fail";
+    }
+  }catch(e){ return "fail"; }
+  if(!t || !G || G.code !== code) return "fail";
+  S.wc = S.wc || {}; S.wc[t] = str;
+  const lw = wordEntry(Infinity);
+  const st = await chatPost(wordMsg({r:latestRound() + 1, s:(lw ? lw.s : 0) + 1, t}));
+  return st === 204 ? "ok" : st === 429 ? "slow" : "fail";
+}
+/* 단어 고르기 칸이에요. 방 만들기와 방 안 "단어 바꾸기"에서 같이 써요. 여기서 고친 단어는 그 방에만 들어가요. */
+function rwFrom(roomCats){
+  const list = roomCats ? roomCats.map(c => ({n:c.n, w:[...c.w], on:true})) : [];
+  for(const c of W.cats) if(!list.some(x => x.n === c.n)) list.push({n:c.n, w:[...c.w], on:!roomCats});
+  return {list, open:-1};
+}
+const rwSum = rw => { const on = rw.list.filter(c => c.on && c.w.length); return `고른 주제 ${on.length}개 · 제시어 ${on.reduce((a,c)=>a+c.w.length,0)}개`; };
+function rwHTML(rw){
+  return `<div class="rw" id="rw">
+    <div class="rwh"><span id="rwSum">${rwSum(rw)}</span><button class="ghost" id="rwAll">모두 고르기</button><button class="ghost" id="rwNone">모두 빼기</button></div>
+    ${rw.list.map((c,i) => `<div class="rwr"><label><input type="checkbox" data-i="${i}" ${c.on ? "checked" : ""}>${esc(c.n)} <small id="rwN${i}">${c.w.length}개</small></label><button class="lnk" data-e="${i}" aria-expanded="${rw.open === i}">${rw.open === i ? "닫기" : "단어 고치기"}</button></div>${rw.open === i ? `<textarea class="rwt" data-t="${i}" aria-label="${esc(c.n)} 제시어" placeholder="한 줄에 하나씩, 또는 쉼표로 구분">${esc(c.w.join("\n"))}</textarea>` : ""}`).join("")}
+    <div class="row"><input id="rwNew" maxlength="20" placeholder="새 주제 이름 (예: 우리 반 친구)"><button class="dark" id="rwAdd" style="flex:0 0 auto">주제 추가</button></div>
+  </div>
+  <p class="hint">여기서 고른 주제와 고친 단어는 이 방에만 적용돼요. 다른 방과 '단어 관리'의 기본 목록은 그대로예요.</p>`;
+}
+function rwBind(rw, redraw){
+  const box = $("#rw");
+  const sum = () => { $("#rwSum").textContent = rwSum(rw); };
+  const focusT = i => { const ta = document.querySelector(`textarea[data-t="${i}"]`); if(ta) ta.focus(); };
+  box.onchange = e => { const i = e.target.dataset && e.target.dataset.i; if(i !== undefined){ rw.list[+i].on = e.target.checked; sum(); } };
+  box.oninput = e => { const i = e.target.dataset && e.target.dataset.t; if(i !== undefined){ const c = rw.list[+i]; c.w = parseWords(e.target.value); if(c.w.length) c.on = true; $("#rwN"+i).textContent = c.w.length + "개"; const cb = box.querySelector(`input[data-i="${i}"]`); if(cb) cb.checked = c.on; sum(); } };
+  box.onclick = e => { const b = e.target.closest("button[data-e]"); if(!b) return; const i = +b.dataset.e; rw.open = rw.open === i ? -1 : i; redraw(); if(rw.open === i) focusT(i); };
+  $("#rwAll").onclick = () => { rw.list.forEach(c => c.on = true); redraw(); };
+  $("#rwNone").onclick = () => { rw.list.forEach(c => c.on = false); redraw(); };
+  $("#rwAdd").onclick = () => {
+    const n = clean($("#rwNew").value).slice(0, 20);
+    if(!n){ toast("새 주제 이름을 적어 주세요"); $("#rwNew").focus(); return; }
+    if(rw.list.some(c => c.n === n)){ toast("같은 이름의 주제가 이미 있어요"); return; }
+    rw.list.push({n, w:[], on:true}); rw.open = rw.list.length - 1; redraw(); focusT(rw.open);
+  };
+  $("#rwNew").onkeydown = e => { if(e.key === "Enter") $("#rwAdd").click(); };
+}
+function rwCats(rw, m){
+  const cats = rw.list.filter(c => c.on).map(c => ({n:clean(c.n), w:c.w.map(clean).filter(Boolean)})).filter(c => c.n && c.w.length);
+  if(!cats.length){ toast("제시어가 있는 주제를 하나 이상 골라 주세요"); return null; }
+  if(m === 1 && cats.reduce((a,c)=>a+c.w.length,0) < 2){ toast("바보 모드는 제시어가 2개 이상 있어야 해요"); return null; }
+  return cats;
+}
 
 /* ---------- 짧은 초대 코드 ----------
    방 정보(긴 코드)를 이 브라우저에서 6글자 코드로 암호화해 채팅 서버에 맡겨요. 서버는 코드의 해시만 받아요. */
@@ -524,30 +675,28 @@ function home(){
       <button class="opt" id="mPass"><b>폰 한 대로 돌려 하기</b><span>폰을 차례로 넘기며 역할을 봐요. 서버 없이 바로 시작</span></button>
     </div>
   </div>
-  <div class="links"><button id="mWords">주제와 제시어 관리 · ${W.cats.length}개 주제 ${nw}개 단어</button><button id="mHow">플레이 방법</button></div>
+  <div class="links"><button id="mWords">기본 주제와 제시어 · ${W.cats.length}개 주제 ${nw}개 단어</button><button id="mHow">플레이 방법</button></div>
   <div class="rules">
     <div><h3>제시어와 라이어</h3><p>라이어만 빼고 모두 같은 제시어를 받아요. 라이어는 주제만 알아요.</p></div>
     <div><h3>한 마디씩 설명</h3><p>돌아가며 짧게 설명해요. 너무 쉬우면 라이어가 눈치채고, 너무 애매하면 의심받아요.</p></div>
     <div><h3>지목과 반격</h3><p>다 같이 라이어를 지목해요. 잡힌 라이어는 제시어를 맞히면 역전승이에요.</p></div>
     <div><h3>바보 모드</h3><p>라이어도 비슷한 다른 제시어를 받아서 자기가 라이어인 줄 몰라요.</p></div>
   </div>`;
-  $("#mCreate").onclick = () => { setup.mode = "multi"; go("create"); };
-  $("#mPass").onclick = () => { setup.mode = "pass"; go("create"); };
+  $("#mCreate").onclick = () => { setup.mode = "multi"; setup.rw = null; go("create"); };
+  $("#mPass").onclick = () => { setup.mode = "pass"; setup.rw = null; go("create"); };
   $("#mJoin").onclick = () => go("join");
   $("#mWords").onclick = () => go("words");
   $("#mHow").onclick = () => go("how");
   const r = $("#mResume"); if(r) r.onclick = () => openGame(store.get(LS_GAME).code);
 }
 
-const setup = {mode:"multi", cat:-1, n:5, l:1, m:0, names:""};
+const setup = {mode:"multi", n:5, l:1, m:0, names:"", rw:null};
 function create(){
   const multi = setup.mode === "multi";
-  if(setup.cat >= W.cats.length) setup.cat = -1;
+  if(!setup.rw) setup.rw = rwFrom(null);
   app.innerHTML = `
   <h2>${multi ? "방 만들기" : "폰 한 대로 하기"}</h2>
   <p class="hint">${multi ? "방을 만들면 초대 링크와 코드가 나와요. 친구들은 그걸로 각자 폰에서 이름을 적고 들어와요." : "준비가 끝나면 폰을 한 사람씩 넘겨 가며 역할을 확인해요."}</p>
-  <label for="cCat">주제</label>
-  <select id="cCat"><option value="-1">모든 주제 섞기</option>${W.cats.map((c,i)=>`<option value="${i}" ${i===setup.cat?"selected":""}>${esc(c.n)} (${c.w.length})</option>`).join("")}</select>
   ${multi ? `<label for="cL">라이어 수</label><select id="cL"></select>
   <p class="hint">인원은 정하지 않아도 돼요. 들어온 사람이 3명 이상이면 누구든 게임을 시작할 수 있어요.</p>` : `<div class="grid2">
     <div><label for="cN">인원</label><select id="cN">${[...Array(18)].map((_,i)=>i+3).map(v=>`<option ${v===setup.n?"selected":""}>${v}</option>`).join("")}</select></div>
@@ -559,6 +708,8 @@ function create(){
   ${multi ? "" : `<label for="cNames">이름 (선택)</label>
   <textarea id="cNames" style="min-height:96px" placeholder="한 줄에 한 명씩, 또는 쉼표로 구분&#10;비워 두면 1번, 2번…으로 표시돼요">${esc(setup.names)}</textarea>
   <p class="hint" id="cNh"></p>`}
+  <label>${multi ? "이 방 주제와 제시어" : "주제와 제시어"}</label>
+  ${rwHTML(setup.rw)}
   <div class="row" style="margin-top:18px"><button class="ghost" id="cBack">뒤로</button><button class="pri" id="cGo">${multi ? "방 만들기" : "시작하기"}</button></div>`;
   const fillL = () => { const n = $("#cN") ? +$("#cN").value : 20; const max = Math.max(1, Math.min(3, n-2)); if(setup.l > max) setup.l = max; $("#cL").innerHTML = [...Array(max)].map((_,i)=>`<option ${i+1===setup.l?"selected":""}>${i+1}</option>`).join(""); };
   const fillM = () => { [...$("#cM").children].forEach(b => b.setAttribute("aria-pressed", +b.dataset.m === setup.m)); $("#cMh").textContent = setup.m ? "라이어도 다른 제시어를 받아서, 자기가 라이어인 줄 모르고 시작해요." : "라이어는 주제만 보고 제시어는 못 봐요."; };
@@ -566,14 +717,13 @@ function create(){
   fillL(); fillM(); checkNames();
   if($("#cN")) $("#cN").onchange = () => { setup.n = +$("#cN").value; fillL(); checkNames(); };
   $("#cL").onchange = () => setup.l = +$("#cL").value;
-  $("#cCat").onchange = () => setup.cat = +$("#cCat").value;
+  rwBind(setup.rw, () => render(true));
   $("#cM").onclick = e => { const b = e.target.closest("button"); if(b){ setup.m = +b.dataset.m; fillM(); } };
   if($("#cNames")) $("#cNames").oninput = () => { setup.names = $("#cNames").value; checkNames(); };
   $("#cBack").onclick = () => go("home");
   $("#cGo").onclick = () => {
-    const cats = (setup.cat < 0 ? W.cats : [W.cats[setup.cat]]).filter(c => c.w.length).map(c => ({n:clean(c.n), w:c.w.map(clean)}));
-    if(!cats.length){ toast("제시어가 있는 주제가 없어요. 단어 관리에서 먼저 넣어 주세요"); return; }
-    if(setup.m === 1 && cats.reduce((a,c)=>a+c.w.length,0) < 2){ toast("바보 모드는 제시어가 2개 이상 있어야 해요"); return; }
+    const cats = rwCats(setup.rw, setup.m);
+    if(!cats) return;
     const g = {seed: Date.now().toString(36) + Math.floor(Math.random()*1e6).toString(36), n:multi ? 0 : setup.n, l:setup.l, m:setup.m, names:multi ? [] : parseWords(setup.names).slice(0, setup.n), cats};
     if(multi){ g.code = encodeGame(g); openGame(g.code, true); }
     else { P = {g, r:1, i:0, shown:false, reveal:false}; go("pass"); }
@@ -611,7 +761,7 @@ function openGame(text, isNew){
 function openLong(text, isNew, short){
   const g = decodeGame(text);
   if(!g) return false;
-  G = g;
+  G = g; RW = null;
   const saved = store.get(LS_GAME);
   S = saved && saved.code === g.code ? saved : {code:g.code, seat:null, r:1, host:!!isNew, own:!!isNew};
   if(short) S.short = short;
@@ -622,7 +772,7 @@ function openLong(text, isNew, short){
   if(isNew) makeShort();
   return true;
 }
-const saveS = () => S && store.set(LS_GAME, {code:S.code, seat:S.seat, r:S.r, host:S.host, own:!!S.own, name:S.name || "", short:S.short || "", since:S.since || null, rost:S.rost || {}, nm:S.nm || {}, offN:S.offN || 0});
+const saveS = () => S && store.set(LS_GAME, {code:S.code, seat:S.seat, r:S.r, host:S.host, own:!!S.own, name:S.name || "", short:S.short || "", since:S.since || null, rost:S.rost || {}, nm:S.nm || {}, offN:S.offN || 0, wv:S.wv || [], wc:S.wc || {}});
 function inviteLink(){ return BASE_URL ? BASE_URL + "#" + (S.short || G.code) : ""; }
 /* 이번 라운드 참가자 자리 번호들이에요. 예전 방식(인원 고정) 방은 0…n-1, 새 방식은 누군가 시작/다음 라운드를 누를 때 정해져요. */
 function rosterFor(r){
@@ -681,10 +831,12 @@ function fillJoin(){
 
 function game(){
   const g = G;
-  const topics = g.cats.map(c => c.n).join(", ");
   const roster = rosterFor(S.r);
+  const wd = roomWords(roster ? S.r : 1);
+  const topics = wd ? wd.cats.map(c => c.n).join(", ") : "단어를 받는 중…";
   const L = roster ? Math.min(g.l, Math.max(1, roster.length - 2)) : g.l;
   const info = `${roster ? roster.length + "명 · " : ""}라이어 ${L}명 · ${g.m ? "바보 모드" : "일반"} · 주제: ${esc(topics)}`;
+  const nextW = wordEntry(Infinity), pendingW = roster && nextW && nextW.r > S.r;
   const invite = `
   <div class="invite">
     <div class="ic">${S.short ? `<span class="lbl">방 코드</span><b class="bigcode">${S.short}</b>` : `<span class="lbl">${BASE_URL ? "초대 링크를 보내면 바로 들어와요" : "코드를 보내서 '코드로 들어가기'에 넣게 하세요"}</span>`}</div>
@@ -709,7 +861,8 @@ function game(){
     return;
   }
 
-  const rename = `<button class="ghost" id="gSeat">${dyn(g) ? "이름 바꾸기" : "자리·이름 다시 고르기"}</button>`;
+  const canWords = dyn(g) && !S.offN && chat.ok;
+  const rename = `<button class="ghost" id="gSeat">${dyn(g) ? "이름 바꾸기" : "자리·이름 다시 고르기"}</button>${canWords ? `<button class="ghost" id="gWords">단어 바꾸기</button>` : ""}`;
   const bindRename = () => {
     $("#gSeat").onclick = async () => {
       if(dyn(g)){
@@ -721,7 +874,31 @@ function game(){
       }
       if(await ask("자리를 다시 고를까요?", "실수로 잘못 골랐을 때만 바꿔 주세요.", "다시 고르기")){ chatAnnounce(-1); nickDraft = S.name || null; S.seat = null; S.shown = false; saveS(); render(); }
     };
+    const gw = $("#gWords");
+    if(gw) gw.onclick = () => { const c = latestCats(); if(!c){ toast("방 단어를 받는 중이에요. 잠깐 뒤에 다시 눌러 주세요"); return; } RW = rwFrom(c); RW.code = S.code; render(); };
   };
+
+  if(RW && RW.code === S.code){
+    const k = latestRound();
+    app.innerHTML = `
+    ${invite}
+    <h2>이 방 단어 바꾸기</h2>
+    <p class="hint">${k ? "다음 라운드부터" : "게임을 시작하면"} 바뀐 단어로 해요. 이 방에 있는 모든 폰에 같이 바뀌어요.</p>
+    ${rwHTML(RW)}
+    <div class="row" style="margin-top:18px"><button class="ghost" id="rwCancel">취소</button><button class="pri" id="rwSave">이 단어로 바꾸기</button></div>`;
+    rwBind(RW, () => render(true));
+    bindInvite();
+    $("#rwCancel").onclick = () => { RW = null; render(); };
+    $("#rwSave").onclick = async () => {
+      const cats = rwCats(RW, g.m); if(!cats) return;
+      const b = $("#rwSave"); b.disabled = true; b.textContent = "바꾸는 중…";
+      const res = await postWords(cats);
+      if(res === "ok"){ RW = null; render(); toast(latestRound() ? "다음 라운드부터 바뀐 단어로 해요" : "게임을 시작하면 이 단어로 해요"); return; }
+      b.disabled = false; b.textContent = "이 단어로 바꾸기";
+      toast(res === "big" ? "단어가 너무 많아요. 조금 줄여 주세요" : res === "slow" ? "너무 자주 바꾸고 있어요. 잠시 뒤 다시 해 주세요" : res === "off" ? "채팅 서버에 연결된 뒤에 바꿀 수 있어요" : "단어를 바꾸지 못했어요. 잠시 뒤 다시 해 주세요");
+    };
+    return;
+  }
 
   if(!roster){
     const list = others(), online = chat.ok, connecting = !online && !chat.fails && !!(CHAT_URL && window.EventSource && window.crypto && crypto.subtle);
@@ -757,24 +934,26 @@ function game(){
   }
 
   const me = S.seat, inRound = roster.includes(me);
-  const d = deal(g, S.r, roster, L);
-  const isLiar = d.liars.includes(me);
+  const d = wd ? deal(Object.assign({}, g, {cats:wd.cats, wseed:wd.wseed}), S.r, roster, L) : null;
+  const isLiar = !!d && d.liars.includes(me);
   const synced = dyn(g) && !S.offN;
   let card;
   if(!inRound) card = `<div class="role" style="cursor:default"><span class="big" style="font-size:22px">이번 라운드는 구경해요</span><span class="hint">들어오기 전에 시작한 라운드예요. 누가 다음 라운드를 누르면 같이 해요.</span></div>`;
+  else if(!d) card = `<div class="role" style="cursor:default"><span class="big" style="font-size:22px">바뀐 단어를 받는 중…</span><span class="hint">잠깐이면 돼요. 계속 이러면 방을 나갔다가 다시 들어와 주세요.</span></div>`;
   else if(!S.shown) card = `<button class="role cover" id="gCard"><span class="big" style="font-size:24px">눌러서 확인</span><span>다른 사람이 보지 않게 가려 주세요</span></button>`;
   else if(isLiar && g.m === 0) card = `<button class="role liar" id="gCard">${mask("#f2c9a5")}<span class="topic">주제: ${esc(d.topic)}</span><span class="word">당신은 라이어</span><span>들키지 않게 아는 척하세요. 누르면 가려져요.</span></button>`;
   else card = `<button class="role" id="gCard"><span class="topic">주제: ${esc(d.topic)}</span>${wordBig(isLiar ? d.fake : d.word)}<span class="hint">누르면 다시 가려져요</span></button>`;
-  const rev = S.reveal ? `<div class="reveal"><div>라이어</div><div class="big">${d.liars.map(i=>esc(seatName(g,i))).join(", ")}</div><div>제시어: ${wordSmall(d.word)}${d.fake ? ` · 라이어가 받은 제시어: ${wordSmall(d.fake)}` : ""}</div></div>` : "";
+  const rev = S.reveal && d ? `<div class="reveal"><div>라이어</div><div class="big">${d.liars.map(i=>esc(seatName(g,i))).join(", ")}</div><div>제시어: ${wordSmall(d.word)}${d.fake ? ` · 라이어가 받은 제시어: ${wordSmall(d.fake)}` : ""}</div></div>` : "";
   app.innerHTML = `
   ${invite}
-  <div class="rnd"><div><div class="hint">나: ${esc(seatName(g,me))}</div><div class="big">${S.r}라운드</div></div><span class="pill">${esc(seatName(g,d.first))}부터 설명</span></div>
+  <div class="rnd"><div><div class="hint">나: ${esc(seatName(g,me))}</div><div class="big">${S.r}라운드</div></div><span class="pill">${d ? esc(seatName(g,d.first)) + "부터 설명" : "단어 받는 중"}</span></div>
   ${card}
   <p class="hint" style="text-align:center">${synced ? "누가 다음 라운드를 누르면 모두의 화면이 같이 넘어가요." : "방장과 라운드 숫자가 같은지 확인하세요. 다음 라운드는 다 같이 넘겨요."}</p>
   <div class="row" style="margin-top:12px"><button class="ghost" id="gPrev" ${S.r<=1?"disabled":""}>◀ 이전</button><button class="dark" id="gReveal">${S.reveal?"정답 가리기":"정답 공개"}</button><button class="pri" id="gNext">다음 라운드 ▶</button></div>
   ${rev}
   ${synced ? `<p class="hint" style="margin-top:12px">이번 라운드: ${roster.map(i => esc(seatName(g,i))).join(", ")}</p>` : ""}
   <p class="hint">${info}</p>
+  ${pendingW ? `<p class="hint">다음 라운드부터 바뀐 단어로 해요.</p>` : ""}
   ${bottom(rename)}`;
   const gc = $("#gCard"); if(gc) gc.onclick = () => { S.shown = !S.shown; render(true); };
   $("#gPrev").onclick = () => { S.r--; S.shown = S.reveal = false; saveS(); render(); };
@@ -798,7 +977,7 @@ function bindInvite(){
   if(c) c.onclick = () => copy(S.short || G.code, "코드를 복사했어요", t);
 }
 function bindLeave(){
-  $("#gLeave").onclick = async () => { if(await ask("방에서 나갈까요?", "같은 링크나 코드로 다시 들어오면 이어서 할 수 있어요.", "나가기")){ if(seated()) chatAnnounce(-1); store.set(LS_GAME, null); G = S = null; try{ location.hash = ""; }catch(e){} go("home"); } };
+  $("#gLeave").onclick = async () => { if(await ask("방에서 나갈까요?", "같은 링크나 코드로 다시 들어오면 이어서 할 수 있어요.", "나가기")){ if(seated()) chatAnnounce(-1); store.set(LS_GAME, null); G = S = null; RW = null; try{ location.hash = ""; }catch(e){} go("home"); } };
 }
 
 function pass(){
@@ -857,7 +1036,7 @@ function words(){
   }
   app.innerHTML = `
   <h2>주제와 제시어</h2>
-  <p class="hint">여기서 바꾼 단어는 이 기기에 저장되고, 방을 만들 때 초대 코드에 담겨 친구들에게 전달돼요. 친구들은 따로 단어를 넣을 필요가 없어요.</p>
+  <p class="hint">방을 만들 때 기본으로 나오는 목록이에요. 이 기기에 저장돼요. 방마다 다르게 하고 싶으면 방을 만들 때나 방 안의 '단어 바꾸기'에서 고치면 돼요. 그건 그 방에만 적용돼요.</p>
   <div class="cats" style="margin-top:14px">${W.cats.map((c,i)=>`<button class="cat" data-i="${i}"><span>${esc(c.n)}</span><em>${c.w.length}개 ›</em></button>`).join("")}</div>
   <div class="row" style="margin-top:12px"><button class="pri" id="wAdd">+ 새 주제</button></div>
   <div class="panel">
@@ -885,16 +1064,17 @@ function how(){
   app.innerHTML = `
   <h2>플레이 방법</h2>
   <ol class="steps">
-    <li>방장이 <b>방 만들기</b>에서 주제와 라이어 수를 고르고 6글자 코드나 초대 링크를 단톡방에 보내요.</li>
+    <li>방장이 <b>방 만들기</b>에서 라이어 수와 이 방에서 쓸 주제·제시어를 고르고 6글자 코드나 초대 링크를 단톡방에 보내요. 고친 단어는 그 방에만 적용돼요.</li>
     <li>모두 각자 폰으로 참가해서 이름을 적고 들어와요. 3명 이상 모이면 아무나 <b>게임 시작</b>을 눌러요.</li>
     <li>카드를 눌러 제시어를 확인해요. 라이어는 주제만 보고 제시어는 못 봐요.</li>
     <li>표시된 사람부터 돌아가며 제시어를 한 마디씩 설명해요. 너무 쉽게 말하면 라이어가 눈치채고, 너무 애매하면 의심받아요.</li>
     <li>충분히 돌았다 싶으면 다 같이 라이어를 지목해요. 지목된 사람이 라이어가 아니면 라이어 승리.</li>
     <li>라이어가 지목되면 제시어를 맞힐 기회가 있어요. 맞히면 라이어 승리, 틀리면 시민 승리. 그다음 <b>정답 공개</b>를 눌러 확인해요.</li>
+    <li>방 안의 <b>단어 바꾸기</b>로 라운드 사이에 이 방 단어를 바꿀 수 있어요. 다음 라운드부터 모든 폰에 같이 바뀌어요.</li>
     <li>누군가 <b>다음 라운드</b>를 누르면 모두의 화면이 같이 넘어가고 새 제시어와 새 라이어가 정해져요. 중간에 들어온 사람도 그때부터 같이 해요.</li>
   </ol>
   <div class="panel"><h3>바보 모드</h3><p>라이어도 제시어를 받는데, 진짜 제시어와 비슷한 단어예요(예: 짜장면과 짬뽕). 본인이 라이어인 줄 모르고 설명하게 돼서 더 헷갈려요. 직접 넣은 단어처럼 비슷한 묶음이 없으면 같은 주제의 다른 단어를 받아요.</p></div>
-  <div class="panel"><h3>역할은 각 폰이 계산해요</h3><p>초대 정보 안에 주제, 제시어, 섞는 규칙이 다 들어 있어서 각 폰이 같은 결과를 스스로 계산해요. 채팅 서버는 누가 들어왔는지와 라운드 명단만 전해요. 6글자 코드를 쓰면 방 정보가 암호화된 채로 채팅 서버에 30일 동안 맡겨져요. 서버가 안 되면 긴 초대 링크로도 들어올 수 있어요.</p></div>
+  <div class="panel"><h3>역할은 각 폰이 계산해요</h3><p>초대 정보 안에 주제, 제시어, 섞는 규칙이 다 들어 있어서 각 폰이 같은 결과를 스스로 계산해요. 채팅 서버는 누가 들어왔는지와 라운드 명단만 전해요. 방 안에서 바꾼 단어 목록도 방 코드로 암호화된 채로 서버에 맡겨져서, 서버는 내용을 볼 수 없어요. 6글자 코드를 쓰면 방 정보가 암호화된 채로 채팅 서버에 30일 동안 맡겨져요. 서버가 안 되면 긴 초대 링크로도 들어올 수 있어요.</p></div>
   <button class="ghost" id="hBack">처음으로</button>`;
   $("#hBack").onclick = () => go("home");
 }
