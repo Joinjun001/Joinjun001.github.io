@@ -720,7 +720,7 @@ function game(){
   };
 
   if(!roster){
-    const list = others(), online = chat.ok, connecting = !online && chat.es && !chat.fails;
+    const list = others(), online = chat.ok, connecting = !online && !chat.fails && !!(CHAT_URL && window.EventSource && window.crypto && crypto.subtle);
     app.innerHTML = `
     ${invite}
     <h2>사람이 다 모이면 시작하세요</h2>
