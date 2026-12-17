@@ -73,11 +73,24 @@ ol.steps{padding-left:22px}ol.steps li{margin:8px 0}
 .sync{font-size:13px;color:var(--soft);text-align:right;margin-top:8px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:460px){.hero h1{font-size:36px}.role .word{font-size:42px}.grid2{grid-template-columns:minmax(0,1fr)}}
+.chat{max-width:760px;margin:-40px auto 40px;padding:0 16px}
+.chat .panel{margin:0}
+.chat h3{display:flex;justify-content:space-between;align-items:center;margin:0 0 8px}
+.chat h3 span{font-size:13px;font-weight:500;color:var(--soft)}
+.chat .log{max-height:240px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:4px 2px;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+.chat .log .me{align-self:flex-end;background:var(--red);color:#fff;border-radius:12px 12px 2px 12px;padding:5px 10px;max-width:85%}
+.chat .log .msg{align-self:flex-start;background:light-dark(#f4ebe9,#331c23);border-radius:12px 12px 12px 2px;padding:5px 10px;max-width:85%}
+.chat .log .msg b{display:block;font-size:12px;color:var(--soft)}
+.chat .log .empty{color:var(--soft);font-size:14px}
+.chat form{display:flex;gap:8px;margin-top:10px}
+.chat form input{flex:1}
+.chat form button{flex:none}
 </style>
 </head>
 <body>
 <header><div class="bar"><b id="home">우리끼리 라이어 게임</b><button id="toWords">단어 관리</button></div></header>
 <main id="app"><p>불러오는 중…</p></main>
+<section class="chat" id="chat" hidden><div class="panel"><h3>채팅 <span id="chatN"></span></h3><div class="log" id="chatLog" aria-live="polite"></div><form id="chatF"><input id="chatIn" maxlength="200" autocomplete="off" placeholder="메시지 입력" aria-label="채팅 메시지"><button class="pri" type="submit">보내기</button></form></div></section>
 <dialog id="dlg"><h3 id="dlgT"></h3><p id="dlgP"></p><div class="row"><button class="ghost" id="dlgNo">취소</button><button class="pri" id="dlgOk">확인</button></div></dialog>
 <div class="toast" id="toast" role="status"></div>
 <script>
@@ -239,7 +252,72 @@ function heroSVG(){
 function render(){
   window.scrollTo(0,0);
   ({home, create, join, game, pass, words, how})[view]();
+  chatSync();
 }
+
+/* ---------- 채팅 (OCI 서버) ----------
+   같은 초대 코드로 들어온 사람끼리 메시지를 주고받아요. 서버에는 초대 코드 대신 그 해시만 보내서
+   제시어 목록이 서버로 가지 않아요. 서버에 연결이 안 되면 채팅 칸은 아예 안 보여요. */
+const CHAT_URL = "https://injun-liar.duckdns.org/chat";
+const chat = {key:null, es:null, ok:false, timer:null, cid:Math.random().toString(36).slice(2,10), fails:0, seen:0};
+async function chatRoom(code){
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("liar-chat:" + code));
+  return [...new Uint8Array(b)].slice(0,16).map(x => x.toString(16).padStart(2,"0")).join("");
+}
+function chatStop(){
+  if(chat.es) chat.es.close();
+  clearTimeout(chat.timer);
+  chat.es = null; chat.key = null; chat.ok = false; chat.seen = 0;
+  $("#chat").hidden = true; $("#chatLog").innerHTML = "";
+}
+function chatSync(){
+  const want = CHAT_URL && view === "game" && G && S && S.seat !== null && S.seat < G.n && window.EventSource && window.crypto && crypto.subtle;
+  if(!want){ if(chat.key) chatStop(); return; }
+  if(chat.key === S.code) return;
+  chatStop();
+  chat.key = S.code; chat.fails = 0;
+  chatConnect(S.code);
+}
+async function chatConnect(code){
+  let id;
+  try{ id = await chatRoom(code); }catch(e){ return; }
+  if(chat.key !== code) return;
+  const es = new EventSource(CHAT_URL + "/rooms/" + id + "/events");
+  chat.es = es; chat.id = id;
+  es.onopen = () => { chat.ok = true; chat.fails = 0; $("#chat").hidden = false; chatEmpty(); };
+  es.onmessage = e => {
+    let m; try{ m = JSON.parse(e.data); }catch(x){ return; }
+    if(!m || typeof m.text !== "string" || m.id <= chat.seen) return;
+    chat.seen = m.id;
+    const log = $("#chatLog"), atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+    const ex = log.querySelector(".empty"); if(ex) ex.remove();
+    const d = document.createElement("div");
+    if(m.cid && m.cid === chat.cid){ d.className = "me"; d.textContent = m.text; }
+    else { d.className = "msg"; const b = document.createElement("b"); b.textContent = m.name; d.append(b, document.createTextNode(m.text)); }
+    log.append(d);
+    while(log.children.length > 100) log.firstChild.remove();
+    if(atEnd || d.className === "me") log.scrollTop = log.scrollHeight;
+  };
+  es.addEventListener("count", e => { try{ $("#chatN").textContent = JSON.parse(e.data).n + "명 접속"; }catch(x){} });
+  es.onerror = () => {
+    if(chat.es !== es) return;
+    if(chat.ok){ $("#chatN").textContent = "다시 연결하는 중…"; return; }
+    es.close(); chat.es = null;
+    if(++chat.fails <= 5) chat.timer = setTimeout(() => { if(chat.key === code) chatConnect(code); }, 15000 * chat.fails);
+  };
+}
+function chatEmpty(){ const log = $("#chatLog"); if(!log.children.length) log.innerHTML = `<div class="empty">같은 방에 들어온 사람끼리 채팅할 수 있어요.</div>`; }
+$("#chatF").onsubmit = async e => {
+  e.preventDefault();
+  const inp = $("#chatIn"), text = inp.value.trim();
+  if(!text || !chat.id || !G || S.seat === null) return;
+  inp.value = "";
+  try{
+    const r = await fetch(CHAT_URL + "/rooms/" + chat.id + "/messages", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({name:seatName(G, S.seat), text, cid:chat.cid})});
+    if(r.status === 429) toast("너무 빨리 보내고 있어요. 잠깐 뒤에 다시 보내 주세요");
+    else if(!r.ok) throw 0;
+  }catch(x){ inp.value = text; toast("메시지를 보내지 못했어요"); }
+};
 function go(v){ view = v; render(); }
 
 function home(){
