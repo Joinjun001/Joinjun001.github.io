@@ -434,6 +434,7 @@ async function chatConnect(code){
     if(chat.es !== es) return;
     if(chat.ok){ $("#chatN").textContent = "다시 연결하는 중…"; return; }
     es.close(); chat.es = null;
+    if(chat.fails === 0 && view === "game" && seated()) setTimeout(() => render(true));
     if(++chat.fails <= 5) chat.timer = setTimeout(() => { if(chat.key === code) chatConnect(code); }, 15000 * chat.fails);
   };
 }
@@ -719,7 +720,7 @@ function game(){
   };
 
   if(!roster){
-    const list = others(), online = chat.ok;
+    const list = others(), online = chat.ok, connecting = !online && chat.es && !chat.fails;
     app.innerHTML = `
     ${invite}
     <h2>사람이 다 모이면 시작하세요</h2>
@@ -728,7 +729,7 @@ function game(){
       ${list.length ? `<div class="people">${list.map(i => `<span>${esc(seatName(g,i))}${S.seat === i ? " (나)" : `<button class="x" data-k="${i}" aria-label="${esc(seatName(g,i))} 빼기">×</button>`}</span>`).join("")}</div>` : `<p class="hint">연결하는 중…</p>`}
       <p class="hint" style="margin-top:8px">나간 사람이 목록에 남아 있으면 ×로 빼 주세요.</p>
     </div>
-    ${online ? `<button class="pri" id="gStart" style="width:100%" ${list.length < 3 ? "disabled" : ""}>${list.length}명으로 게임 시작</button><p class="hint" style="text-align:center">${list.length < 3 ? `${3 - list.length}명 더 들어오면 시작할 수 있어요. ` : ""}3명 이상이면 누구든 눌러도 돼요. 누르면 모두의 화면이 같이 넘어가요.</p>`
+    ${connecting ? `<p class="hint" style="text-align:center">채팅 서버에 연결하는 중…</p>` : online ? `<button class="pri" id="gStart" style="width:100%" ${list.length < 3 ? "disabled" : ""}>${list.length}명으로 게임 시작</button><p class="hint" style="text-align:center">${list.length < 3 ? `${3 - list.length}명 더 들어오면 시작할 수 있어요. ` : ""}3명 이상이면 누구든 눌러도 돼요. 누르면 모두의 화면이 같이 넘어가요.</p>`
       : `<div class="panel"><h3>채팅 서버에 연결이 안 돼요</h3><p class="hint">서버 없이 하려면 다 같이 인원 수를 똑같이 고르고, 각자 1번부터 서로 다른 번호로 들어와 있어야 해요.</p>
          <div class="row" style="margin-top:8px"><select id="gOffN">${[...Array(18)].map((_,i)=>`<option>${i+3}</option>`).join("")}</select><button class="dark" id="gOff">이 인원으로 시작</button></div></div>`}
     ${bottom(rename)}`;
