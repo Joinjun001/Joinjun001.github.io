@@ -4,100 +4,119 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>우리끼리 라이어 게임</title>
-<meta name="claude:search" content="친구들과 하는 라이어 게임. 방을 만들어 초대 링크나 코드를 보내면 각자 폰에서 제시어를 확인하고, 한 대의 폰을 돌려 보며 할 수도 있습니다. 주제와 제시어를 직접 추가하고 고칠 수 있고, 글자 대신 고양이 짤 이미지가 제시어로 나오는 주제도 있습니다. 빨간 바탕에 가면 쓴 라이어 그림이 있는 파티 게임 화면입니다.">
+<meta name="claude:search" content="친구들과 하는 라이어 게임. 방을 만들어 초대 링크나 코드를 보내면 각자 폰에서 제시어를 확인하고, 한 대의 폰을 돌려 보며 할 수도 있습니다. 주제와 제시어를 직접 추가하고 고칠 수 있고, 글자 대신 고양이 짤 이미지가 제시어로 나오는 주제도 있습니다. 방 안에서 바로 채팅할 수 있고, 흰 바탕의 깔끔한 화면입니다.">
 <meta property="og:title" content="우리끼리 라이어 게임">
 <meta property="og:description" content="초대 링크로 들어와서 내 제시어를 확인하세요. 우리 중 한 명은 라이어!">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fffaf5,#170b0d);--ink:light-dark(#1c1012,#f6ecec);--soft:light-dark(#6d5a5c,#c2aeb0);--red:#d7192f;--red2:light-dark(#b0101f,#ff4357);--card:light-dark(#ffffff,#24131a);--line:light-dark(#ead9d6,#3c2229);--yel:#ffd23f}
+:root{color-scheme:light dark;--bg:light-dark(#fafafa,#0f1012);--card:light-dark(#ffffff,#17181b);--ink:light-dark(#18181b,#f4f4f5);--soft:light-dark(#71717a,#a1a1aa);--line:light-dark(#e4e4e7,#2a2b30);--sub:light-dark(#f4f4f5,#202125);--acc:#e5484d}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;word-break:keep-all;overflow-wrap:break-word;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,.big{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;line-height:1.1;margin:0}
-h2{font-size:30px}h3{font-size:20px}
-button,input,textarea,select{font:inherit;font-size:16px;color:inherit}
-button{min-height:46px;border-radius:12px;border:2px solid var(--ink);background:var(--card);padding:8px 16px;font-weight:700;cursor:pointer}
-button.pri{background:var(--red);border-color:var(--red);color:#fff}
-button.ghost{border-color:var(--line);background:transparent;font-weight:500}
-button.dark{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
-button:disabled{opacity:.45;cursor:default}
-input,select,textarea{width:100%;min-height:46px;border:2px solid var(--line);border-radius:12px;background:var(--card);padding:8px 12px}
+body{margin:0;word-break:keep-all;overflow-wrap:break-word;background:var(--bg);color:var(--ink);font:15px/1.6 "Noto Sans KR",system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,.big{font-weight:700;line-height:1.25;margin:0;letter-spacing:-.01em}
+h1{font-size:28px}h2{font-size:22px}h3{font-size:16px}
+button,input,textarea,select{font:inherit;font-size:15px;color:inherit}
+button{min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:8px 14px;font-weight:600;cursor:pointer;transition:border-color .15s,opacity .15s,color .15s}
+button:hover{border-color:var(--soft)}
+button.pri,button.dark{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+button.pri:hover,button.dark:hover{opacity:.86}
+button.ghost{background:transparent;font-weight:500;color:var(--soft)}
+button.ghost:hover{color:var(--ink)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+input,select,textarea{width:100%;min-height:42px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:8px 12px}
 textarea{min-height:180px;line-height:1.6;resize:vertical}
-label{display:block;font-weight:700;margin:14px 0 6px}
-.hint{color:var(--soft);font-size:14px;margin:6px 0 0}
-header{background:var(--red);color:#fff}
-.bar{max-width:760px;margin:auto;padding:12px 16px;display:flex;align-items:center;gap:10px}
-.bar b{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:22px;flex:1;cursor:pointer}
-.bar button{min-height:40px;border-color:#fff;background:transparent;color:#fff;font-weight:500;padding:4px 12px}
-main{max-width:760px;margin:auto;padding:20px 16px 60px}
-.hero{background:var(--red);color:#fff;margin:-20px -16px 22px;padding:10px 16px 26px;text-align:center}
-.hero svg{width:100%;max-width:520px;height:auto;display:block;margin:auto}
-.hero h1{font-size:44px;margin-top:6px}
-.hero p{margin:8px 0 0;opacity:.92}
-.menu{display:grid;gap:12px}
-.menu button{width:100%;min-height:64px;text-align:left;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px}
-.menu button span{font-weight:400;font-size:14px;opacity:.8}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+label{display:block;font-weight:600;font-size:14px;margin:16px 0 6px}
+.hint{color:var(--soft);font-size:13px;margin:6px 0 0}
+header{background:var(--card);border-bottom:1px solid var(--line)}
+.bar{max-width:1080px;margin:auto;padding:8px 16px;display:flex;align-items:center;gap:10px}
+.bar b{font-weight:700;font-size:16px;flex:1;cursor:pointer}
+.bar button{min-height:36px;border:0;background:transparent;color:var(--soft);font-weight:500;padding:4px 8px}
+.bar button:hover{color:var(--ink)}
+.shell{max-width:720px;margin:auto;padding:24px 16px 60px}
+.shell.room{max-width:1080px}
+@media(min-width:900px){.shell.room{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start}.shell.room .chat{position:sticky;top:16px;height:calc(100vh - 100px);height:calc(100dvh - 100px);margin:0}.shell.room .chat .log{height:auto}}
+.intro{margin:4px 0 20px}.intro p{color:var(--soft);margin:4px 0 0}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.box .q{margin:0 0 12px;font-size:14px;color:var(--soft)}
+.opts{display:grid;gap:8px}
+.opt{width:100%;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 40px 12px 14px;min-height:64px;position:relative;font-weight:400}
+.opt b{font-weight:600}.opt span{font-size:13px;color:var(--soft)}
+.opt::after{content:"›";position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:22px;color:var(--soft)}
+.links{display:flex;gap:4px;margin-top:10px;flex-wrap:wrap}
+.links button{border:0;background:transparent;color:var(--soft);font-weight:500;min-height:36px;padding:4px 8px}
+.links button:hover{color:var(--ink)}
+.rules{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 20px;margin-top:28px}
+.rules h3{font-size:14px;margin-bottom:2px}.rules p{margin:0;font-size:13px;color:var(--soft)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .row>*{flex:1 1 140px}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
-.seg{display:flex;border:2px solid var(--line);border-radius:12px;overflow:hidden}
-.seg button{flex:1;border:0;border-radius:0;min-height:44px;background:transparent;font-weight:500}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
-.panel{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px;margin:16px 0}
-.seats{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-top:12px}
-.seats button small{display:block;font-weight:400;font-size:13px;opacity:.85;overflow-wrap:anywhere}
-.seats button.taken{opacity:.6;border-style:dashed}
-.role{border-radius:22px;padding:26px 18px;text-align:center;min-height:270px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;border:3px solid var(--ink);background:var(--card);cursor:pointer;user-select:none;width:100%}
-.role.cover{background:repeating-linear-gradient(45deg,var(--red) 0 18px,var(--red2) 18px 36px);color:#fff;border-color:var(--red)}
-.role.liar{background:#111;color:#fff;border-color:#111}
-.role .topic{font-size:15px;opacity:.85}
-.role .word{font-family:"Black Han Sans",sans-serif;font-size:52px;line-height:1.05;overflow-wrap:anywhere}
-.role svg{width:90px;height:90px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.seg button{flex:1;border:0;border-radius:0;min-height:40px;background:transparent;font-weight:500;color:var(--soft)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:16px 0}
+.seats{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:12px}
+.seats button small{display:block;font-weight:400;font-size:12px;color:var(--soft);overflow-wrap:anywhere}
+.seats button.taken{opacity:.55;border-style:dashed}
+.role{border-radius:18px;padding:24px 18px;text-align:center;min-height:240px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);cursor:pointer;user-select:none;width:100%;font-weight:400}
+.role.cover{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.role.liar{background:var(--acc);color:#fff;border-color:var(--acc)}
+.role .topic{font-size:13px;opacity:.75}
+.role .word{font-size:40px;font-weight:700;line-height:1.15;overflow-wrap:anywhere}
+.role svg{width:72px;height:72px}
 .wimg{width:min(240px,70vw);height:auto;aspect-ratio:1;object-fit:contain;border-radius:14px;background:#fff}
 .wimg.sm{width:96px;vertical-align:middle;margin:4px}
-.rnd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
-.rnd .big{font-size:34px}
-.pill{display:inline-block;background:var(--yel);color:#1c1012;border-radius:99px;padding:2px 12px;font-weight:700;font-size:14px}
-.cats{display:grid;gap:8px}
+.rnd{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-bottom:12px}
+.rnd .big{font-size:26px}
+.pill{display:inline-block;background:var(--sub);color:var(--ink);border:1px solid var(--line);border-radius:99px;padding:3px 12px;font-weight:600;font-size:13px}
+.cats{display:grid;gap:6px}
 .cat{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font-weight:500;justify-content:space-between}
-.cat em{font-style:normal;color:var(--soft);font-size:14px}
-.code{font-family:ui-monospace,monospace;font-size:13px;word-break:break-all;min-height:90px}
-.reveal{background:var(--ink);color:var(--bg);border-radius:18px;padding:18px;margin-top:14px;text-align:center}
-.reveal .big{font-size:30px;margin:6px 0}
-dialog{border:3px solid var(--ink);border-radius:18px;background:var(--card);color:var(--ink);max-width:420px;width:calc(100% - 32px);padding:20px}
-dialog::backdrop{background:rgba(20,5,8,.55)}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;max-width:90vw;text-align:center}
+.cat em{font-style:normal;color:var(--soft);font-size:13px}
+.code{font-family:ui-monospace,monospace;font-size:12px;word-break:break-all;min-height:90px}
+.reveal{background:var(--sub);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px;text-align:center}
+.reveal .big{font-size:24px;margin:4px 0}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);max-width:400px;width:calc(100% - 32px);padding:20px;box-shadow:0 12px 40px rgba(0,0,0,.18)}
+dialog h3{font-size:17px}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:99px;font-weight:600;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;max-width:90vw;text-align:center}
 .toast.on{opacity:1}
 ol.steps{padding-left:22px}ol.steps li{margin:8px 0}
 .sync{font-size:13px;color:var(--soft);text-align:right;margin-top:8px}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
-@media(max-width:460px){.hero h1{font-size:36px}.role .word{font-size:42px}.grid2{grid-template-columns:minmax(0,1fr)}}
-.chat{max-width:760px;margin:-40px auto 40px;padding:0 16px}
-.chat .panel{margin:0}
-.chat h3{display:flex;justify-content:space-between;align-items:center;margin:0 0 8px}
-.chat h3 span{font-size:13px;font-weight:500;color:var(--soft)}
-.chat .log{max-height:240px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:4px 2px;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
-.chat .log .me{align-self:flex-end;background:var(--red);color:#fff;border-radius:12px 12px 2px 12px;padding:5px 10px;max-width:85%}
-.chat .log .msg{align-self:flex-start;background:light-dark(#f4ebe9,#331c23);border-radius:12px 12px 12px 2px;padding:5px 10px;max-width:85%}
-.chat .log .msg b{display:block;font-size:12px;color:var(--soft)}
-.chat .log .empty{color:var(--soft);font-size:14px}
-.chat form{display:flex;gap:8px;margin-top:10px}
+.invite{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 10px 10px 14px;margin-bottom:20px}
+.invite .ic{flex:1 1 auto;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.lbl{font-size:12px;color:var(--soft)}
+.bigcode{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:22px;font-weight:700;letter-spacing:3px;text-transform:uppercase}
+.invite .ib{display:flex;gap:6px}
+.invite .ib button{min-height:36px;padding:4px 12px;font-size:13px}
+.invite details{flex-basis:100%;font-size:12px;color:var(--soft)}
+.invite summary{cursor:pointer;width:max-content}
+.invite textarea{margin-top:8px;min-height:64px}
+.people{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.people span{display:inline-flex;align-items:center;gap:4px;background:var(--sub);border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-weight:500;font-size:14px}
+.people .x{min-height:0;padding:0 4px;border:0;background:transparent;font-size:16px;line-height:1;color:var(--soft)}
+.chat{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:14px;margin-top:24px;overflow:hidden}
+.chat[hidden]{display:none}
+.chat .ch{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.chat .ch span{font-size:12px;color:var(--soft)}
+.chat .log{flex:1;height:280px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:12px 14px;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.chat .log .me{align-self:flex-end;background:var(--ink);color:var(--bg);border-radius:14px 14px 4px 14px;padding:6px 11px;max-width:85%}
+.chat .log .msg{align-self:flex-start;background:var(--sub);border-radius:14px 14px 14px 4px;padding:6px 11px;max-width:85%}
+.chat .log .msg b{display:block;font-size:11px;color:var(--soft);font-weight:600}
+.chat .log .empty{color:var(--soft);font-size:13px;margin:auto;text-align:center}
+.chat .sys{text-align:center;font-size:12px;color:var(--soft);margin:2px 0}
+.chat form{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}
 .chat form input{flex:1}
 .chat form button{flex:none}
-.bigcode{font-family:"Black Han Sans",sans-serif;font-size:44px;letter-spacing:6px;text-align:center;margin:6px 0 4px}
-.people{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.people span{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--line);border-radius:999px;padding:4px 12px;font-weight:600}
-.people .x{min-height:0;padding:0 6px;border:0;background:transparent;font-size:18px;line-height:1}
-.chat .sys{text-align:center;font-size:13px;opacity:.7;margin:4px 0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:520px){.role .word{font-size:34px}.grid2,.rules{grid-template-columns:minmax(0,1fr)}.shell{padding-top:18px}}
 </style>
 </head>
 <body>
 <header><div class="bar"><b id="home">우리끼리 라이어 게임</b><button id="toWords">단어 관리</button></div></header>
-<main id="app"><p>불러오는 중…</p></main>
-<section class="chat" id="chat" hidden><div class="panel"><h3>채팅 <span id="chatN"></span></h3><div class="log" id="chatLog" aria-live="polite"></div><form id="chatF"><input id="chatIn" maxlength="200" autocomplete="off" placeholder="메시지 입력" aria-label="채팅 메시지"><button class="pri" type="submit">보내기</button></form></div></section>
+<div class="shell" id="shell"><main id="app"><p>불러오는 중…</p></main>
+<aside class="chat" id="chat" hidden aria-label="방 채팅"><div class="ch"><h3>방 채팅</h3><span id="chatN"></span></div><div class="log" id="chatLog" aria-live="polite"></div><form id="chatF"><input id="chatIn" maxlength="200" autocomplete="off" placeholder="메시지 입력" aria-label="채팅 메시지"><button class="pri" type="submit">보내기</button></form></aside></div>
 <dialog id="dlg"><h3 id="dlgT"></h3><p id="dlgP"></p><div class="row"><button class="ghost" id="dlgNo">취소</button><button class="pri" id="dlgOk">확인</button></div></dialog>
 <div class="toast" id="toast" role="status"></div>
 <script>
@@ -251,23 +270,13 @@ function ask(title, text, okLabel){
 }
 async function copy(text, okMsg, fallbackEl){
   try{ await navigator.clipboard.writeText(text); toast(okMsg); }
-  catch(e){ if(fallbackEl){ fallbackEl.focus(); fallbackEl.select(); } toast("복사가 막혀 있어요. 글자를 길게 눌러 직접 복사해 주세요"); }
+  catch(e){ if(fallbackEl){ const dt = fallbackEl.closest("details"); if(dt) dt.open = true; fallbackEl.focus(); fallbackEl.select(); } toast("복사가 막혀 있어요. 글자를 길게 눌러 직접 복사해 주세요"); }
 }
 const mask = (fill) => `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="${fill}"/><path d="M14 44c10-10 26-12 36-4 10-8 26-6 36 4l-4 12c-10 6-22 6-32-2-10 8-22 8-32 2z" fill="#d7192f"/><ellipse cx="33" cy="48" rx="7" ry="4" fill="#111"/><ellipse cx="67" cy="48" rx="7" ry="4" fill="#111"/><path d="M38 74q12 8 24 0" stroke="#111" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`;
 
 /* ---------- views ---------- */
 let view = "home", G = null, S = null; // G = current multi-device game, S = local state for it
 let P = null; // pass-around game
-
-function heroSVG(){
-  const xs = [70,170,270,370,470];
-  return `<svg viewBox="0 0 540 190" role="img" aria-label="친구 다섯 명 중 한 명이 가면을 쓰고 있는 그림">
-  <rect x="0" y="150" width="540" height="40" fill="#b0101f"/>
-  ${xs.map((x,i) => i === 3
-    ? `<g><rect x="${x-34}" y="100" width="68" height="70" rx="30" fill="#111"/><circle cx="${x}" cy="70" r="36" fill="#f2c9a5"/><path d="M${x-40} 64c12-12 28-12 40-4 12-8 28-8 40 4l-5 13c-12 6-24 6-35-2-11 8-23 8-35 2z" fill="#111"/><ellipse cx="${x-16}" cy="68" rx="6" ry="3.5" fill="#ffd23f"/><ellipse cx="${x+16}" cy="68" rx="6" ry="3.5" fill="#ffd23f"/><path d="M${x-10} 90q10 6 20 0" stroke="#111" stroke-width="3" fill="none" stroke-linecap="round"/><text x="${x}" y="28" text-anchor="middle" font-family="Black Han Sans,sans-serif" font-size="34" fill="#ffd23f">?</text></g>`
-    : `<g><rect x="${x-34}" y="100" width="68" height="70" rx="30" fill="${["#fff","#ffd23f","#fff","","#ffd23f"][i]}"/><circle cx="${x}" cy="70" r="36" fill="#f2c9a5"/><circle cx="${x-12}" cy="66" r="4" fill="#111"/><circle cx="${x+12}" cy="66" r="4" fill="#111"/><path d="M${x-10} ${i%2?86:88}q10 ${i%2?8:-4} 20 0" stroke="#111" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M${x-36} 62q4-34 36-36 32 2 36 36q-14-14-36-16-22 2-36 16z" fill="${["#3b2520","#111","#6b3a22","","#2a1a17"][i]}"/></g>`).join("")}
-  </svg>`;
-}
 
 function render(keepScroll){
   if(!keepScroll) window.scrollTo(0,0);
@@ -290,10 +299,10 @@ function chatStop(){
   clearTimeout(chat.annT);
   chat.es = null; chat.key = null; chat.ok = false; chat.seen = 0; chat.myAnn = -1; chat.rostId = -1; chat.id = null;
   SEATS = {};
-  $("#chat").hidden = true; $("#chatLog").innerHTML = "";
+  $("#chat").hidden = true; $("#shell").classList.remove("room"); $("#chatLog").innerHTML = "";
 }
 const seated = () => !!(G && S && S.seat !== null && S.seat < slots(G));
-function chatShow(){ $("#chat").hidden = !(chat.ok && view === "game" && seated()); }
+function chatShow(){ const on = chat.ok && view === "game" && seated(); $("#chat").hidden = !on; $("#shell").classList.toggle("room", on); }
 async function chatPost(text, name){
   if(!chat.id || !chat.ok) return 0;
   try{
@@ -435,7 +444,7 @@ function chatSys(text){
   while(log.children.length > 100) log.firstChild.remove();
   if(atEnd) log.scrollTop = log.scrollHeight;
 }
-function chatEmpty(){ const log = $("#chatLog"); if(!log.children.length) log.innerHTML = `<div class="empty">같은 방에 들어온 사람끼리 채팅할 수 있어요.</div>`; }
+function chatEmpty(){ const log = $("#chatLog"); if(!log.children.length) log.innerHTML = `<div class="empty">이 방에 들어온 사람끼리만 보이는 채팅이에요.<br>설명이나 투표 얘기를 여기서 나눠도 돼요.</div>`; }
 $("#chatF").onsubmit = async e => {
   e.preventDefault();
   const inp = $("#chatIn"), text = inp.value.trim();
@@ -498,16 +507,25 @@ async function resolveShort(c){
 function go(v){ view = v; render(); }
 
 function home(){
+  const nw = W.cats.reduce((a,c)=>a+c.w.length,0);
   app.innerHTML = `
-  <section class="hero">${heroSVG()}<h1>우리 중 한 명은 거짓말쟁이</h1><p>제시어는 내가 정한다. 친구들 폰으로 바로 시작하세요.</p></section>
-  <div class="menu">
-    <button class="pri" id="mCreate">방 만들기<span>초대 링크나 코드를 보내면 각자 폰으로 참가해요</span></button>
-    <button id="mJoin">초대 코드로 참가<span>받은 링크나 코드를 붙여 넣어요</span></button>
-    <button id="mPass">폰 한 대로 돌려 하기<span>한 폰을 차례로 넘겨 가며 역할을 봐요</span></button>
-    <button class="ghost" id="mWords">주제와 제시어 관리<span>${W.cats.length}개 주제 · 제시어 ${W.cats.reduce((a,c)=>a+c.w.length,0)}개</span></button>
-    <button class="ghost" id="mHow">플레이 방법</button>
+  <section class="intro"><h1>라이어 게임</h1><p>제시어는 우리가 정하고, 그중 한 명은 거짓말쟁이.</p></section>
+  ${store.get(LS_GAME) && store.get(LS_GAME).code ? `<div class="panel" style="margin-top:0"><div class="row"><span>하던 방이 있어요.</span><button class="dark" id="mResume" style="flex:0 0 auto">이어서 하기</button></div></div>` : ""}
+  <div class="box">
+    <p class="q">어떻게 할까요?</p>
+    <div class="opts">
+      <button class="opt" id="mCreate"><b>방 만들기</b><span>각자 자기 폰으로 해요. 6글자 코드로 들어오고 방 안에서 채팅도 돼요</span></button>
+      <button class="opt" id="mJoin"><b>코드로 들어가기</b><span>받은 6글자 코드나 초대 링크를 넣어요</span></button>
+      <button class="opt" id="mPass"><b>폰 한 대로 돌려 하기</b><span>폰을 차례로 넘기며 역할을 봐요. 서버 없이 바로 시작</span></button>
+    </div>
   </div>
-  ${store.get(LS_GAME) && store.get(LS_GAME).code ? `<div class="panel"><div class="row"><span>하던 방이 있어요.</span><button class="dark" id="mResume">이어서 하기</button></div></div>` : ""}`;
+  <div class="links"><button id="mWords">주제와 제시어 관리 · ${W.cats.length}개 주제 ${nw}개 단어</button><button id="mHow">플레이 방법</button></div>
+  <div class="rules">
+    <div><h3>제시어와 라이어</h3><p>라이어만 빼고 모두 같은 제시어를 받아요. 라이어는 주제만 알아요.</p></div>
+    <div><h3>한 마디씩 설명</h3><p>돌아가며 짧게 설명해요. 너무 쉬우면 라이어가 눈치채고, 너무 애매하면 의심받아요.</p></div>
+    <div><h3>지목과 반격</h3><p>다 같이 라이어를 지목해요. 잡힌 라이어는 제시어를 맞히면 역전승이에요.</p></div>
+    <div><h3>바보 모드</h3><p>라이어도 비슷한 다른 제시어를 받아서 자기가 라이어인 줄 몰라요.</p></div>
+  </div>`;
   $("#mCreate").onclick = () => { setup.mode = "multi"; go("create"); };
   $("#mPass").onclick = () => { setup.mode = "pass"; go("create"); };
   $("#mJoin").onclick = () => go("join");
@@ -559,11 +577,11 @@ function create(){
 
 function join(){
   app.innerHTML = `
-  <h2>초대 코드로 참가</h2>
+  <h2>코드로 들어가기</h2>
   <p class="hint">방장이 알려 준 6글자 코드나 초대 링크를 넣어 주세요.</p>
   <label for="jIn">코드 또는 링크</label>
   <input id="jIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="예: ab3k9z" style="font-size:20px;letter-spacing:2px">
-  <div class="row" style="margin-top:14px"><button class="ghost" id="jBack">뒤로</button><button class="pri" id="jGo">참가하기</button></div>`;
+  <div class="row" style="margin-top:14px"><button class="ghost" id="jBack">뒤로</button><button class="pri" id="jGo">들어가기</button></div>`;
   $("#jBack").onclick = () => go("home");
   $("#jGo").onclick = () => { if(!openGame($("#jIn").value)) toast("코드를 읽지 못했어요. 6글자 코드나 링크 전체를 넣어 주세요"); };
   $("#jIn").onkeydown = e => { if(e.key === "Enter") $("#jGo").click(); };
@@ -645,7 +663,7 @@ function fillJoin(){
   if(chat.ok){
     const list = others();
     box.innerHTML = `
-      <button class="pri" id="gJoin" style="width:100%;margin-top:12px">이 이름으로 들어가기</button>
+      <button class="pri" id="gJoin" style="width:100%;margin-top:10px">이 이름으로 들어가기</button>
       <div class="panel"><h3>들어온 사람 ${list.length}명</h3>${peopleHTML(list)}</div>`;
     $("#gJoin").onclick = () => { const name = needName(); if(!name) return; const i = freeSeat(); if(i < 0){ toast(`한 방에는 ${MAXS}명까지 들어올 수 있어요`); return; } take(i, name); };
   } else {
@@ -663,24 +681,22 @@ function game(){
   const L = roster ? Math.min(g.l, Math.max(1, roster.length - 2)) : g.l;
   const info = `${roster ? roster.length + "명 · " : ""}라이어 ${L}명 · ${g.m ? "바보 모드" : "일반"} · 주제: ${esc(topics)}`;
   const invite = `
-  <div class="panel">
-    <h3>친구 초대</h3>
-    ${S.short ? `<div class="bigcode">${S.short}</div><p class="hint">이 코드를 알려 주거나 링크를 보내면 돼요. 받은 사람은 '초대 코드로 참가'에 코드를 넣으면 돼요.</p>`
-      : `<p class="hint">${BASE_URL ? "링크를 보내면 바로 참가 화면이 열려요." : "코드를 보내서 '초대 코드로 참가'에 붙여 넣게 하세요."}</p>`}
-    <div class="row" style="margin-top:10px">${BASE_URL ? `<button class="pri" id="gLink">초대 링크 복사</button>` : ""}<button class="dark" id="gCode">코드 복사</button></div>
-    <textarea class="code" id="gCodeT" readonly style="margin-top:10px;${S.short ? "min-height:0;height:52px" : ""}">${esc(BASE_URL ? inviteLink() : (S.short || g.code))}</textarea>
+  <div class="invite">
+    <div class="ic">${S.short ? `<span class="lbl">방 코드</span><b class="bigcode">${S.short}</b>` : `<span class="lbl">${BASE_URL ? "초대 링크를 보내면 바로 들어와요" : "코드를 보내서 '코드로 들어가기'에 넣게 하세요"}</span>`}</div>
+    <div class="ib">${BASE_URL ? `<button id="gLink">링크 복사</button>` : ""}<button id="gCode">코드 복사</button></div>
+    <details id="gRaw"><summary>${BASE_URL ? "링크" : "코드"} 직접 보기</summary><textarea class="code" id="gCodeT" readonly>${esc(BASE_URL ? inviteLink() : (S.short || g.code))}</textarea></details>
   </div>`;
-  const bottom = (seatBtn) => `<div class="row" style="margin-top:16px">${seatBtn || ""}<button class="ghost" id="gLeave">방 나가기</button>${S.host ? "" : `<button class="ghost" id="gInv">초대 정보 보기</button>`}</div>`;
-  const bindBottom = () => { bindInvite(); bindLeave(); const gi = $("#gInv"); if(gi) gi.onclick = () => { S.host = true; saveS(); render(); }; };
+  const bottom = (seatBtn) => `<div class="row" style="margin-top:20px">${seatBtn || ""}<button class="ghost" id="gLeave">방 나가기</button></div>`;
+  const bindBottom = () => { bindInvite(); bindLeave(); };
 
   if(!seated()){
     app.innerHTML = `
+    ${invite}
     <h2>${dyn(g) ? "이름을 적고 들어오세요" : "내 자리를 골라 주세요"}</h2>
     <p class="hint">${info}</p>
     <label for="gNick">내 이름</label>
     <input id="gNick" maxlength="12" autocomplete="nickname" placeholder="다른 사람에게 보일 이름" value="${esc(nickDraft !== null ? nickDraft : (S.name || store.get("lg_nick") || ""))}">
     <div id="joinBox"></div>
-    ${S.host ? invite : ""}
     ${bottom()}`;
     $("#gNick").oninput = () => { nickDraft = $("#gNick").value; };
     $("#gNick").onkeydown = e => { if(e.key === "Enter"){ const b = $("#gJoin") || $("#gJoinNo"); if(b) b.click(); } };
@@ -705,6 +721,7 @@ function game(){
   if(!roster){
     const list = others(), online = chat.ok;
     app.innerHTML = `
+    ${invite}
     <h2>사람이 다 모이면 시작하세요</h2>
     <p class="hint">${info}</p>
     <div class="panel"><h3>들어온 사람 ${list.length}명</h3>
@@ -714,7 +731,6 @@ function game(){
     ${online ? `<button class="pri" id="gStart" style="width:100%">${list.length}명으로 게임 시작</button><p class="hint" style="text-align:center">3명 이상이면 누구든 눌러도 돼요. 누르면 모두의 화면이 같이 넘어가요.</p>`
       : `<div class="panel"><h3>채팅 서버에 연결이 안 돼요</h3><p class="hint">서버 없이 하려면 다 같이 인원 수를 똑같이 고르고, 각자 1번부터 서로 다른 번호로 들어와 있어야 해요.</p>
          <div class="row" style="margin-top:8px"><select id="gOffN">${[...Array(18)].map((_,i)=>`<option>${i+3}</option>`).join("")}</select><button class="dark" id="gOff">이 인원으로 시작</button></div></div>`}
-    ${S.host ? invite : ""}
     ${bottom(rename)}`;
     const ppl = $(".people");
     if(ppl) ppl.onclick = async e => {
@@ -740,12 +756,13 @@ function game(){
   const isLiar = d.liars.includes(me);
   const synced = dyn(g) && !S.offN;
   let card;
-  if(!inRound) card = `<div class="role" style="cursor:default"><span class="big" style="font-size:26px">이번 라운드는 구경해요</span><span class="hint">들어오기 전에 시작한 라운드예요. 누가 다음 라운드를 누르면 같이 해요.</span></div>`;
-  else if(!S.shown) card = `<button class="role cover" id="gCard"><span class="big" style="font-size:30px">눌러서 확인</span><span>다른 사람이 보지 않게 가려 주세요</span></button>`;
+  if(!inRound) card = `<div class="role" style="cursor:default"><span class="big" style="font-size:22px">이번 라운드는 구경해요</span><span class="hint">들어오기 전에 시작한 라운드예요. 누가 다음 라운드를 누르면 같이 해요.</span></div>`;
+  else if(!S.shown) card = `<button class="role cover" id="gCard"><span class="big" style="font-size:24px">눌러서 확인</span><span>다른 사람이 보지 않게 가려 주세요</span></button>`;
   else if(isLiar && g.m === 0) card = `<button class="role liar" id="gCard">${mask("#f2c9a5")}<span class="topic">주제: ${esc(d.topic)}</span><span class="word">당신은 라이어</span><span>들키지 않게 아는 척하세요. 누르면 가려져요.</span></button>`;
   else card = `<button class="role" id="gCard"><span class="topic">주제: ${esc(d.topic)}</span>${wordBig(isLiar ? d.fake : d.word)}<span class="hint">누르면 다시 가려져요</span></button>`;
   const rev = S.reveal ? `<div class="reveal"><div>라이어</div><div class="big">${d.liars.map(i=>esc(seatName(g,i))).join(", ")}</div><div>제시어: ${wordSmall(d.word)}${d.fake ? ` · 라이어가 받은 제시어: ${wordSmall(d.fake)}` : ""}</div></div>` : "";
   app.innerHTML = `
+  ${invite}
   <div class="rnd"><div><div class="hint">나: ${esc(seatName(g,me))}</div><div class="big">${S.r}라운드</div></div><span class="pill">${esc(seatName(g,d.first))}부터 설명</span></div>
   ${card}
   <p class="hint" style="text-align:center">${synced ? "누가 다음 라운드를 누르면 모두의 화면이 같이 넘어가요." : "방장과 라운드 숫자가 같은지 확인하세요. 다음 라운드는 다 같이 넘겨요."}</p>
@@ -753,7 +770,6 @@ function game(){
   ${rev}
   ${synced ? `<p class="hint" style="margin-top:12px">이번 라운드: ${roster.map(i => esc(seatName(g,i))).join(", ")}</p>` : ""}
   <p class="hint">${info}</p>
-  ${S.host ? invite : ""}
   ${bottom(rename)}`;
   const gc = $("#gCard"); if(gc) gc.onclick = () => { S.shown = !S.shown; render(true); };
   $("#gPrev").onclick = () => { S.r--; S.shown = S.reveal = false; saveS(); render(); };
@@ -785,7 +801,7 @@ function pass(){
   if(P.i < g.n){
     const nm = esc(seatName(g, P.i)), isLiar = d.liars.includes(P.i);
     let card;
-    if(!P.shown) card = `<button class="role cover" id="pCard"><span class="big" style="font-size:30px">${nm} 차례</span><span>${nm}만 보고 눌러 주세요</span></button>`;
+    if(!P.shown) card = `<button class="role cover" id="pCard"><span class="big" style="font-size:24px">${nm} 차례</span><span>${nm}만 보고 눌러 주세요</span></button>`;
     else if(isLiar && g.m === 0) card = `<div class="role liar">${mask("#f2c9a5")}<span class="topic">주제: ${esc(d.topic)}</span><span class="word">당신은 라이어</span></div>`;
     else card = `<div class="role"><span class="topic">주제: ${esc(d.topic)}</span>${wordBig(isLiar ? d.fake : d.word)}</div>`;
     app.innerHTML = `
@@ -799,7 +815,7 @@ function pass(){
   }
   app.innerHTML = `
   <div class="rnd"><div><div class="hint">폰 한 대로 하기</div><div class="big">${P.r}라운드</div></div><span class="pill">토론 시간</span></div>
-  <div class="panel" style="text-align:center"><h3>모두 확인했어요</h3><p class="big" style="font-size:28px;margin:10px 0">${esc(seatName(g,d.first))}부터 설명</p><p class="hint">돌아가며 제시어를 한 마디씩 설명하고, 라이어를 지목하세요.</p></div>
+  <div class="panel" style="text-align:center"><h3>모두 확인했어요</h3><p class="big" style="font-size:22px;margin:10px 0">${esc(seatName(g,d.first))}부터 설명</p><p class="hint">돌아가며 제시어를 한 마디씩 설명하고, 라이어를 지목하세요.</p></div>
   <div class="row"><button class="dark" id="pRev">${P.reveal?"정답 가리기":"정답 공개"}</button><button class="pri" id="pNextR">다음 라운드 ▶</button></div>
   ${P.reveal ? `<div class="reveal"><div>라이어</div><div class="big">${d.liars.map(i=>esc(seatName(g,i))).join(", ")}</div><div>제시어: ${wordSmall(d.word)}${d.fake ? ` · 라이어가 받은 제시어: ${wordSmall(d.fake)}` : ""}</div></div>` : ""}
   <div class="row" style="margin-top:16px"><button class="ghost" id="pQuit">그만하기</button></div>`;
