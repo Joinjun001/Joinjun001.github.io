@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>우리끼리 라이어 게임</title>
-<meta name="claude:search" content="친구들과 하는 라이어 게임. 방을 만들어 초대 링크나 코드를 보내면 각자 폰에서 제시어를 확인하고, 한 대의 폰을 돌려 보며 할 수도 있습니다. 주제와 제시어를 직접 추가하고 고칠 수 있으며, 빨간 바탕에 가면 쓴 라이어 그림이 있는 파티 게임 화면입니다.">
+<meta name="claude:search" content="친구들과 하는 라이어 게임. 방을 만들어 초대 링크나 코드를 보내면 각자 폰에서 제시어를 확인하고, 한 대의 폰을 돌려 보며 할 수도 있습니다. 주제와 제시어를 직접 추가하고 고칠 수 있고, 글자 대신 고양이 짤 이미지가 제시어로 나오는 주제도 있습니다. 빨간 바탕에 가면 쓴 라이어 그림이 있는 파티 게임 화면입니다.">
 <meta property="og:title" content="우리끼리 라이어 게임">
 <meta property="og:description" content="초대 링크로 들어와서 내 제시어를 확인하세요. 우리 중 한 명은 라이어!">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -54,6 +54,8 @@ main{max-width:760px;margin:auto;padding:20px 16px 60px}
 .role .topic{font-size:15px;opacity:.85}
 .role .word{font-family:"Black Han Sans",sans-serif;font-size:52px;line-height:1.05;overflow-wrap:anywhere}
 .role svg{width:90px;height:90px}
+.wimg{width:min(240px,70vw);height:auto;aspect-ratio:1;object-fit:contain;border-radius:14px;background:#fff}
+.wimg.sm{width:96px;vertical-align:middle;margin:4px}
 .rnd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
 .rnd .big{font-size:34px}
 .pill{display:inline-block;background:var(--yel);color:#1c1012;border-radius:99px;padding:2px 12px;font-weight:700;font-size:14px}
@@ -82,6 +84,17 @@ ol.steps{padding-left:22px}ol.steps li{margin:8px 0}
 {
 const BASE_URL = /^https?:$/.test(location.protocol) && !/claude/.test(location.hostname) ? location.origin + location.pathname : "https://claude.ai/artifact/4m8fD8NXGk8TybgtBB5nHN";
 const LS_WORDS = "lg_words_v1", LS_GAME = "lg_game_v1";
+const GIFS = new Set([76,77,78,79,80,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,100,104,105]);
+const IMG_N = 105;
+const imgFile = n => String(n).padStart(3,"0") + (GIFS.has(n) ? ".gif" : ".png");
+const imgNo = w => { const m = /^@(\d+)$/.exec(w); const n = m ? +m[1] : 0; return n >= 1 && n <= IMG_N ? n : 0; };
+const EXTRA = [
+ ["디시·인터넷",["개념글","고닉","유동","짤방","주작","어그로","박제","뇌절","글삭","차단","갤주","댓글 알바","반박시 니말맞음","정병","념글","실베","특갤","갤창","눈팅","퍼온글","짤줍","분탕","떡밥","관리자","공지"]],
+ ["롤 용어",["정글차이","탑차이","서폿","원딜","미드","갱킹","와드","핑와","바론","드래곤","전령","한타","백도어","다이브","라인전","CS","점멸","순간이동","강타","펜타킬","퍼블","탈주","닷지","서렌","트롤","승급전","칼바람","칼날부리","억제기","넥서스"]],
+ ["피시방 게임",["롤","배그","발로란트","오버워치","피파","메이플","로스트아크","서든어택","스타크래프트","카트라이더","던파","디아블로","마인크래프트","테트리스","리니지","스팀","롤토체스","에이펙스","카스"]],
+ ["드라마",["오징어 게임","더 글로리","무빙","재벌집 막내아들","이태원 클라쓰","D.P.","수리남","카지노","킹덤","지금 우리 학교는","약한영웅","비밀의 숲","미생","나의 아저씨","응답하라 1988","슬기로운 의사생활","펜트하우스","눈물의 여왕","선재 업고 튀어","중증외상센터","폭싹 속았수다","모범택시","빈센조","부부의 세계"]],
+ ["고양이콘",Array.from({length:IMG_N},(_,i)=>"@"+(i+1))]
+];
 const DEFAULT = [
  ["음식",["김치찌개","떡볶이","삼겹살","비빔밥","라면","짜장면","초밥","피자","햄버거","치킨","냉면","김밥","순대","마라탕","탕후루","붕어빵","갈비탕","돈가스","파스타","샌드위치"]],
  ["동물",["기린","펭귄","코끼리","고양이","강아지","햄스터","호랑이","판다","낙타","돌고래","고슴도치","너구리","독수리","거북이","다람쥐","캥거루","하마","문어","상어","앵무새"]],
@@ -89,7 +102,7 @@ const DEFAULT = [
  ["직업",["소방관","경찰관","의사","간호사","요리사","선생님","유튜버","프로게이머","택배기사","바리스타","변호사","우주비행사","사진작가","미용사","기자","파일럿","수의사","농부","건축가","개발자"]],
  ["물건",["우산","냉장고","칫솔","안경","이어폰","지갑","베개","시계","가위","거울","노트북","선풍기","리모컨","볼펜","운동화","텀블러","손전등","열쇠","마스크","충전기"]],
  ["스포츠",["축구","야구","농구","배구","탁구","테니스","볼링","골프","수영","복싱","스키","태권도","양궁","배드민턴","마라톤","클라이밍","펜싱","씨름","컬링","서핑"]],
- ["나라",["한국","일본","중국","미국","프랑스","이탈리아","브라질","이집트","호주","캐나다","인도","멕시코","영국","독일","스페인","태국","베트남","러시아","스위스","튀르키예"]]
+ ...EXTRA
 ];
 const $ = s => document.querySelector(s);
 const app = $("#app");
@@ -104,6 +117,16 @@ const store = {
 let W = store.get(LS_WORDS);
 if(!W || !Array.isArray(W.cats)) W = {cats: DEFAULT.map(([n,w]) => ({n, w:[...w]})), t:0};
 let cloud = null;
+function migrate(){
+  if(store.get("lg_mig_v2")) return false;
+  W.cats = W.cats.filter(c => c.n !== "나라");
+  for(const [n,w] of EXTRA) if(!W.cats.some(c => c.n === n)) W.cats.push({n, w:[...w]});
+  store.set("lg_mig_v2", 1);
+  return true;
+}
+const wordBig = w => { const n = imgNo(w); return n ? `<img class="wimg" src="img/${imgFile(n)}" alt="고양이콘 ${n}번">` : `<span class="word">${esc(w)}</span>`; };
+const wordSmall = w => { const n = imgNo(w); return n ? `<img class="wimg sm" src="img/${imgFile(n)}" alt="고양이콘 ${n}번">` : `<b>${esc(w)}</b>`; };
+const _mig = migrate();
 function saveWords(){
   W.t = Date.now();
   store.set(LS_WORDS, W);
@@ -311,8 +334,8 @@ function game(){
   let card;
   if(!S.shown) card = `<button class="role cover" id="gCard"><span class="big" style="font-size:30px">눌러서 확인</span><span>다른 사람이 보지 않게 가려 주세요</span></button>`;
   else if(isLiar && g.m === 0) card = `<button class="role liar" id="gCard">${mask("#f2c9a5")}<span class="topic">주제: ${esc(d.topic)}</span><span class="word">당신은 라이어</span><span>들키지 않게 아는 척하세요. 누르면 가려져요.</span></button>`;
-  else card = `<button class="role" id="gCard"><span class="topic">주제: ${esc(d.topic)}</span><span class="word">${esc(isLiar ? d.fake : d.word)}</span><span class="hint">누르면 다시 가려져요</span></button>`;
-  const rev = S.reveal ? `<div class="reveal"><div>라이어</div><div class="big">${d.liars.map(i=>esc(seatName(g,i))).join(", ")}</div><div>제시어: <b>${esc(d.word)}</b>${d.fake ? ` · 라이어가 받은 제시어: <b>${esc(d.fake)}</b>` : ""}</div></div>` : "";
+  else card = `<button class="role" id="gCard"><span class="topic">주제: ${esc(d.topic)}</span>${wordBig(isLiar ? d.fake : d.word)}<span class="hint">누르면 다시 가려져요</span></button>`;
+  const rev = S.reveal ? `<div class="reveal"><div>라이어</div><div class="big">${d.liars.map(i=>esc(seatName(g,i))).join(", ")}</div><div>제시어: ${wordSmall(d.word)}${d.fake ? ` · 라이어가 받은 제시어: ${wordSmall(d.fake)}` : ""}</div></div>` : "";
   app.innerHTML = `
   <div class="rnd"><div><div class="hint">나: ${esc(seatName(g,me))}</div><div class="big">${S.r}라운드</div></div><span class="pill">${esc(seatName(g,d.first))}부터 설명</span></div>
   ${card}
@@ -346,7 +369,7 @@ function pass(){
     let card;
     if(!P.shown) card = `<button class="role cover" id="pCard"><span class="big" style="font-size:30px">${nm} 차례</span><span>${nm}만 보고 눌러 주세요</span></button>`;
     else if(isLiar && g.m === 0) card = `<div class="role liar">${mask("#f2c9a5")}<span class="topic">주제: ${esc(d.topic)}</span><span class="word">당신은 라이어</span></div>`;
-    else card = `<div class="role"><span class="topic">주제: ${esc(d.topic)}</span><span class="word">${esc(isLiar ? d.fake : d.word)}</span></div>`;
+    else card = `<div class="role"><span class="topic">주제: ${esc(d.topic)}</span>${wordBig(isLiar ? d.fake : d.word)}</div>`;
     app.innerHTML = `
     <div class="rnd"><div><div class="hint">폰 한 대로 하기</div><div class="big">${P.r}라운드</div></div><span class="pill">${P.i+1} / ${g.n}</span></div>
     ${card}
@@ -360,7 +383,7 @@ function pass(){
   <div class="rnd"><div><div class="hint">폰 한 대로 하기</div><div class="big">${P.r}라운드</div></div><span class="pill">토론 시간</span></div>
   <div class="panel" style="text-align:center"><h3>모두 확인했어요</h3><p class="big" style="font-size:28px;margin:10px 0">${esc(seatName(g,d.first))}부터 설명</p><p class="hint">돌아가며 제시어를 한 마디씩 설명하고, 라이어를 지목하세요.</p></div>
   <div class="row"><button class="dark" id="pRev">${P.reveal?"정답 가리기":"정답 공개"}</button><button class="pri" id="pNextR">다음 라운드 ▶</button></div>
-  ${P.reveal ? `<div class="reveal"><div>라이어</div><div class="big">${d.liars.map(i=>esc(seatName(g,i))).join(", ")}</div><div>제시어: <b>${esc(d.word)}</b>${d.fake ? ` · 라이어가 받은 제시어: <b>${esc(d.fake)}</b>` : ""}</div></div>` : ""}
+  ${P.reveal ? `<div class="reveal"><div>라이어</div><div class="big">${d.liars.map(i=>esc(seatName(g,i))).join(", ")}</div><div>제시어: ${wordSmall(d.word)}${d.fake ? ` · 라이어가 받은 제시어: ${wordSmall(d.fake)}` : ""}</div></div>` : ""}
   <div class="row" style="margin-top:16px"><button class="ghost" id="pQuit">그만하기</button></div>`;
   $("#pRev").onclick = async () => { if(P.reveal || await ask("정답을 공개할까요?", "투표와 라이어의 정답 맞히기가 끝난 뒤에 눌러 주세요.", "공개")){ P.reveal = !P.reveal; render(); } };
   $("#pNextR").onclick = () => { P.r++; P.i = 0; P.shown = P.reveal = false; render(); };
@@ -378,6 +401,7 @@ function words(){
     <label for="wN">주제 이름</label><input id="wN" maxlength="30" value="${esc(c.n)}" placeholder="예: 우리 과 교수님">
     <label for="wW">제시어</label><textarea id="wW" style="min-height:260px" placeholder="한 줄에 하나씩, 또는 쉼표로 구분">${esc(c.w.join("\n"))}</textarea>
     <p class="hint" id="wC"></p>
+    <p class="hint">@1 ~ @105 처럼 쓰면 고양이콘 이미지가 제시어가 돼요.</p>
     <div class="row" style="margin-top:14px"><button class="ghost" id="wBack">취소</button>${editing === "new" ? "" : `<button class="ghost" id="wDel">주제 삭제</button>`}<button class="pri" id="wSave">저장</button></div>`;
     const count = () => $("#wC").textContent = `제시어 ${parseWords($("#wW").value).length}개 (겹치는 단어는 하나로 합쳐져요)`;
     count(); $("#wW").oninput = count;
@@ -440,6 +464,7 @@ function how(){
 $("#home").onclick = () => { editing = null; go("home"); };
 $("#toWords").onclick = () => { editing = null; go("words"); };
 window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if(h.startsWith("g-") && (!G || G.code !== h)) openGame(h); });
+if(_mig) saveWords();
 if(!(location.hash.length > 3 && openGame(location.hash.slice(1)))) render();
 
 (async () => {
